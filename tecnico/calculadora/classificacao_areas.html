@@ -605,7 +605,8 @@ function prodBox(f, c) {
 const TABS = {};
 const NAV = [
   ['Estudo', [['inicio', 'Visão do estudo', '', '']]],
-  ['Dados', [['carac', 'Caracterização (C.1)', 'Etapa 1', ''], ['produtos', 'Banco de produtos', '80079-20-1', ''], ['misturas', 'Misturas', '', ''], ['pubchem', 'Buscar no PubChem', 'NCBI', '']]],
+  ['Seção 1 · Caracterização', [['carac', 'Caracterização dos produtos', 'Tabela C.1', '1']]],
+  ['Dados', [['produtos', 'Banco de produtos', '80079-20-1', ''], ['misturas', 'Misturas', '', ''], ['pubchem', 'Buscar no PubChem', 'NCBI', '']]],
   ['Sequência de cálculo', [['fonte', 'Fonte e grau de liberação', 'A.1 · A.2', '1'], ['liq', 'Taxa: líquidos', 'A.3.1', '2'], ['gas', 'Taxa: gases e vapores', 'A.3.2', '2'], ['vz', 'Vazão mínima e Vz', 'B.5.2', '3'], ['pers', 'Tempo de persistência', 'B.5.2.5', '4'], ['zona', 'Grau, disponibilidade e zona', 'B.5.3 · B.6', '5'], ['fluxo', 'Fluxograma da norma', 'Anexo B', '6'], ['multi', 'Várias fontes no mesmo volume', 'B.2 · B.3', '7']]],
   ['Extensão', [['disp', 'Dispersão: jato e pluma', 'Yellow Book', '']]],
   ['Névoas', [['nevoa', 'Triagem de névoas', 'Anexo D', '']]],
@@ -1563,15 +1564,15 @@ TABS.carac = {
         <td><select data-ca="${i}|tipo"><option value=""></option>${TIPOS_PROD.map(o => `<option ${x.tipo === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
         <td>${esc(fmt(r.fulgor, 3))}</td><td>${esc(fmt(r.lieV, 3))}</td><td>${esc(r.grupo || '—')}</td><td>${esc(r.classeT || '—')}</td>
         <td><input class="txt" style="width:200px" data-ca="${i}|obs" value="${esc(x.obs || '')}" placeholder="Ex.: receita A, FDS Synthro"></td>
-        <td style="white-space:nowrap"><button class="btn sm" data-camv="${i}|-1" title="Subir">↑</button><button class="btn sm" data-camv="${i}|1" title="Descer">↓</button><button class="btn sm" data-cadel="${i}" title="Remover">×</button></td></tr>`;
+        <td style="white-space:nowrap"><button class="btn sm" data-camv="${i}|-1" title="Subir">↑</button><button class="btn sm" data-camv="${i}|1" title="Descer">↓</button><button class="btn sm" data-caedit="${x.pid}" title="Editar os dados do produto no Banco de produtos">Editar</button><button class="btn sm" data-cadel="${i}" title="Excluir da C.1">Excluir</button></td></tr>`;
     }).join('');
-    return `<div class="panel"><h2>Etapa 1 · Caracterização dos produtos<span>monta a Tabela C.1</span></h2>
-      <p class="muted">Inclua aqui todos os produtos do estudo (matérias-primas, solventes, catalisadores, misturas). Esta lista é a Tabela C.1: ela exporta para Excel e só depois cada fonte escolhe o seu produto, sempre a partir dela. Dados de cada produto: Banco de produtos e Misturas.</p>
+    return `<div class="panel"><h2>Seção 1 · Caracterização dos produtos<span>monta a Tabela C.1</span></h2>
+      <p class="muted">Inclua aqui todos os produtos do estudo (matérias-primas, solventes, catalisadores, misturas). Esta lista é a Tabela C.1: ela exporta para Excel e só depois cada fonte escolhe o seu produto, sempre a partir dela. Use Editar para ajustar os dados do produto e Excluir para tirá-lo da C.1.</p>
       <div class="grid"><label class="fld"><span class="fl">Adicionar produto do banco</span><input class="txt" list="dl-prod" data-caadd placeholder="nome, fórmula ou CAS" autocomplete="off"></label>
       <label class="fld"><span class="fl">Misturas salvas</span><button class="btn" id="caMix" type="button">Adicionar todas as misturas</button></label></div>
-      <div class="row" style="margin-top:10px"><button class="btn pri" id="caXls">Baixar C.1 (.xlsx)</button><button class="btn" data-go="listas">Ver C.1 e C.2</button><button class="btn" data-go="fonte">Etapa 2 · Fontes</button></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="caXls">Baixar C.1 (.xlsx)</button><button class="btn" data-go="listas">Ver C.1 e C.2</button><button class="btn" data-go="fonte">Seção 2 · Fontes (depois)</button></div></div>
     <div class="panel"><h2>Produtos do estudo<span>${L.length} na C.1</span></h2>${L.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Nº</th><th>Produto</th><th>Nome na C.1</th><th>Tipo</th><th>Fulgor (°C)</th><th>LIE (% vol)</th><th>Grupo</th><th>Classe T</th><th>Observações</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<div class="empty">Nenhum produto ainda. Adicione acima.</div>'}
-      <div class="note info" style="margin-top:10px">O Nº desta tabela é a "Referência (item C.1)" da C.2. Para uma receita (mistura), cadastre-a em Misturas e adicione aqui; o valor mais crítico entre componentes fica no cadastro da mistura. Para ajustar um dado do produto, use o Banco de produtos.</div></div>`;
+      <div class="note info" style="margin-top:10px">O Nº desta tabela é a "Referência (item C.1)" da C.2. Para uma receita (mistura), cadastre-a em Misturas e adicione aqui; o valor mais crítico entre componentes fica no cadastro da mistura. </div></div>`;
   },
 };
 document.addEventListener('input', e => { const el = e.target, k = el.dataset && el.dataset.ca; if (!k || el.tagName === 'SELECT') return; const [i, c] = k.split('|'); const x = listaEstudo()[+i]; if (x) { x[c] = el.value; save(); } });
@@ -1583,6 +1584,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'caMix') { listaEstudo(); let n = 0; S.custom.filter(p => p.origem === 'mistura').forEach(p => { if (!S.estudoProdutos.some(x => x.pid === p.id)) { S.estudoProdutos.push({ pid: p.id, rotulo: '', tipo: 'Mistura', obs: '' }); n++; } }); toast(n + ' mistura(s) adicionada(s)'); save(); fillDatalist(); render(); return; }
+  if (t.dataset.caedit) { UI.sel = t.dataset.caedit; go('produtos'); return; }
   if (t.dataset.cadel !== undefined) { const x = listaEstudo()[+t.dataset.cadel]; if (!x) return; if (S.fontes.some(f => f.pid === x.pid || (f.prods || []).includes(x.pid)) && !confirm('Este produto é usado por fontes. Remover só o tira da C.1; as fontes continuam com ele. Remover?')) return; S.estudoProdutos = S.estudoProdutos.filter(y => y !== x); save(); fillDatalist(); render(); return; }
   if (t.dataset.camv !== undefined) { const [i, d] = t.dataset.camv.split('|').map(Number), a = S.estudoProdutos, j = i + d; const L = listaEstudo(); if (!L[i] || !L[j]) return; const ia = a.indexOf(L[i]), ja = a.indexOf(L[j]); [a[ia], a[ja]] = [a[ja], a[ia]]; save(); render(); return; }
   if (t.id === 'caXls' || t.id === 'xlsC1' || t.id === 'xlsC2') {
