@@ -238,6 +238,7 @@ details.panel>summary{cursor:pointer;font-weight:600;font-family:var(--head);fon
   </main>
 </div>
 <datalist id="dl-prod"></datalist>
+<datalist id="dl-est"></datalist>
 
 {% endverbatim %}{{ config|json_script:"sgi-ca" }}
 {% verbatim %}<script>
@@ -464,6 +465,9 @@ function lieMass(p) { // kg/m³
 }
 function fillDatalist() {
   $('#dl-prod').innerHTML = allProducts().map(p => `<option value="${esc(prodLabel(p))}"></option>`).join('');
+  let est = []; try { est = listaEstudo().map(x => prodBase(x.pid)).filter(Boolean); } catch (e) { }
+  const ids = new Set(est.map(p => p.id));
+  $('#dl-est').innerHTML = est.concat(allProducts().filter(p => !ids.has(p.id))).map(p => `<option value="${esc(prodLabel(p))}"></option>`).join('');
 }
 function pidFromLabel(txt) {
   const t = txt.trim().toLowerCase();
@@ -602,7 +606,7 @@ function prodBox(f, c) {
 const TABS = {};
 const NAV = [
   ['Estudo', [['inicio', 'Visão do estudo', '', '']]],
-  ['Dados', [['produtos', 'Banco de produtos', '80079-20-1', ''], ['misturas', 'Misturas', '', ''], ['pubchem', 'Buscar no PubChem', 'NCBI', '']]],
+  ['Dados', [['carac', 'Caracterização (C.1)', 'Etapa 1', ''], ['produtos', 'Banco de produtos', '80079-20-1', ''], ['misturas', 'Misturas', '', ''], ['pubchem', 'Buscar no PubChem', 'NCBI', '']]],
   ['Sequência de cálculo', [['fonte', 'Fonte e grau de liberação', 'A.1 · A.2', '1'], ['liq', 'Taxa: líquidos', 'A.3.1', '2'], ['gas', 'Taxa: gases e vapores', 'A.3.2', '2'], ['vz', 'Vazão mínima e Vz', 'B.5.2', '3'], ['pers', 'Tempo de persistência', 'B.5.2.5', '4'], ['zona', 'Grau, disponibilidade e zona', 'B.5.3 · B.6', '5'], ['fluxo', 'Fluxograma da norma', 'Anexo B', '6'], ['multi', 'Várias fontes no mesmo volume', 'B.2 · B.3', '7']]],
   ['Extensão', [['disp', 'Dispersão: jato e pluma', 'Yellow Book', '']]],
   ['Névoas', [['nevoa', 'Triagem de névoas', 'Anexo D', '']]],
@@ -784,12 +788,12 @@ TABS.fonte = {
     const P = prod(f.pid);
     return `<div class="panel"><h2>Identificação<span>A.1</span></h2><div class="grid">
       ${textField('Nome da fonte', 'f.nome', f.nome)}${textField('Local ou equipamento', 'f.local', f.local)}
-      ${textField('Produto', 'f.pidlabel', P ? prodLabel(P) : '', { list: 'dl-prod', ph: 'Busque no banco de produtos', hint: P ? '' : 'Escolha um item da lista.' })}
+      ${textField('Produto', 'f.pidlabel', P ? prodLabel(P) : '', { list: 'dl-est', ph: 'Produtos do estudo primeiro; busque no banco', hint: P ? '' : 'Escolha um item da lista (produtos da C.1 aparecem primeiro).' })}
       ${selField('Estado do produto', 'f.estado', f.estado, [['L', 'Líquido'], ['G', 'Gás ou vapor'], ['GL', 'Gás liquefeito']])}
       ${selField('Grau de liberação', 'f.grau', f.grau, [['C', 'Contínuo'], ['P', 'Primário'], ['S', 'Secundário']], { reload: 1, hint: 'Define k: 0,25 (contínuo e primário) ou 0,5 (secundário).' })}
       ${textField('Volume ventilado (agrupa fontes)', 'f.vent.grp', f.vent.grp, { hint: 'Fontes com o mesmo nome somam vazões em Várias fontes.' })}</div>
       <div class="grid" style="margin-top:12px;grid-template-columns:1fr 1fr"><label class="fld"><span class="fl">Justificativa do grau de liberação</span><textarea class="txt" rows="3" data-b="f.just">${esc(f.just || '')}</textarea><small>Vai para o memorial.</small></label><label class="fld"><span class="fl">Considerações adicionais da fonte</span><textarea class="txt" rows="3" data-b="f.obs">${esc(f.obs || '')}</textarea><small>Premissas, restrições, fontes dos dados.</small></label></div>
-      ${P ? '' : notes(['Escolha o produto para liberar os cálculos.'])}</div>
+      ${P ? '' : notes(['Escolha o produto para liberar os cálculos.'])}${P && !listaEstudo().some(x => x.pid === f.pid) ? notes(['Este produto não está na C.1. Inclua-o na aba Caracterização (C.1) para ele entrar na tabela.'], 'info') : ''}${listaEstudo().length ? '' : notes(['A C.1 está vazia. Monte a lista em Caracterização (C.1) antes de escolher os produtos das fontes.'], 'info')}</div>${prodsPanel(f)}
       <div class="two"><div class="panel"><h2>Exemplos de fonte com grau ${GRAU[f.grau].toLowerCase()}<span>A.1</span></h2><ul class="ex">${EXEMPLOS[f.grau].map(t => `<li>${t}</li>`).join('')}</ul></div>
       <div class="panel"><h2>Aberturas como fonte de risco<span>A.2 · Tabela A.1</span></h2><div class="grid" style="grid-template-columns:1fr 1fr">
       ${selField('Zona a montante', 'ab.z', UI.abz || '1', [['0', 'Zona 0'], ['1', 'Zona 1'], ['2', 'Zona 2']], { reload: 1 })}
@@ -1050,7 +1054,7 @@ TABS.nevoa = {
 
 /* ---- Resumo ---- */
 function resumoRows() {
-  return S.fontes.map(f => { const c = calc(f); return { f, c }; });
+  return expandir(S.fontes).map(f => { const c = calc(f); return { f, c }; });
 }
 TABS.resumo = {
   view() { return `<div id="res"></div>`; },
@@ -1347,7 +1351,7 @@ function memFonte(M, f) {
 function buildMemorial() {
   const M = MB(); const e = S.estudo || {};
   const todas = UI.memEsc === 'todas';
-  const fs = todas ? S.fontes : [cur()];
+  const fs = expandir(todas ? S.fontes : [cur()]);
   M.h1('APÊNDICE C – MEMORIAL DE CÁLCULO');
   M.kv([['Projeto', e.projeto || '—'], ['Cliente', e.cliente || '—'], ['Planta', e.planta || e.local || '—'], ['Revisão', e.rev || '0'], ['Data', e.data || new Date().toLocaleDateString('pt-BR')], ['Elaborado por', e.autor || '—']]);
   M.sec('Objetivo e referências');
@@ -1504,13 +1508,12 @@ const C1H = ['Nº', 'Nome', 'Composição', 'Ponto de fulgor (°C)', 'LIE (kg/m�
 const C2H = ['Nº', 'Descrição', 'Localização', 'Grau de liberação', 'Referência (item C.1)', 'Temperatura (°C)', 'Pressão (kPa)', 'Estado', 'Tipo de ventilação', 'Grau da ventilação', 'Disponibilidade', 'Tipo de zona', 'Extensão vertical (m)', 'Extensão horizontal (m)', 'Referência da extensão', 'Observações'];
 function listaDados(fs) {
   const ids = [], idx = {};
+  listaEstudo().forEach(x => { if (!(x.pid in idx)) { ids.push(x.pid); idx[x.pid] = ids.length; } });
   fs.forEach(f => { if (f.pid && !(f.pid in idx)) { ids.push(f.pid); idx[f.pid] = ids.length; } });
   const d = (v, n = 3) => (v === null || v === undefined || v === '') ? '—' : (typeof v === 'number' ? fmt(v, n) : String(v));
   const c1 = ids.map((id, i) => {
-    const P = prod(id), b = prodBase(id);
-    const g = P.gamma || (P.cp_gas && P.M ? E.gama(P.cp_gas, P.M) : null);
-    const pv20 = P.ant && P.ant.A != null ? E.antoine(P.ant, 20) / 1000 : null;
-    return [String(i + 1), P.nome, P.formula || (b.origem === 'mistura' ? 'mistura' : '—'), d(P.fulgor), d(lieMass(P), 3), d(P.lie_v), d(pv20), d(P.fusao), d(P.ebul), d(g, 4), d(P.dens), d(P.ign), d(P.grupo), d(P.classeT), 'Dados: ' + [...new Set(Object.values(P._src).filter(Boolean).map(s => srcNome(P.id, s)).concat([b.origem ? b.origem : srcNome(P.id, 'norma')]))].join('; ')];
+    const r = linhaC1(id);
+    return [String(i + 1), r.nome, r.comp, d(r.fulgor), d(r.lieM, 3), d(r.lieV), d(r.pv), d(r.fusao), d(r.ebul), d(r.gama, 4), d(r.dens), d(r.ign), d(r.grupo), d(r.classeT), r.obs];
   });
   const c2 = fs.map((f, i) => {
     const c = calc(f), x = fluxo(f), ex = extensao(f);
@@ -1518,21 +1521,110 @@ function listaDados(fs) {
   });
   return { c1, c2 };
 }
-const lstHtml = (head, rows) => `<div class="scroll"><table class="tbl"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const lstHtml = (head, rows) => `<div class="scroll"><table class="tbl"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((x, j) => j === r.length - 1 ? `<td style="min-width:380px;font-size:11px;line-height:1.35;color:var(--muted,#64748b)">${esc(x)}</td>` : `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 TABS.listas = {
   view() {
     const e = S.estudo;
     return `<div class="panel"><h2>Cabeçalho das listas<span>Tabelas C.1 e C.2 da norma</span></h2><div class="grid">${textField('Planta', 'e.planta', e.planta, { ph: 'Ex.: Área de pintura da fábrica' })}${textField('Desenhos de referência (arranjo)', 'e.desenhos', e.desenhos)}</div>
-      <div class="row" style="margin-top:12px"><button class="btn pri" id="lstSel">Selecionar para copiar</button></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">As listas reúnem todas as fontes do estudo. A extensão da zona, o tipo de ventilação e a referência da extensão são preenchidos na aba Grau, disponibilidade e zona. As mesmas tabelas entram no memorial.</div></div><div id="res"></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="lstSel">Selecionar para copiar</button><button class="btn" id="xlsC1">Baixar C.1 (.xlsx)</button><button class="btn" id="xlsC2">Baixar C.2 (.xlsx)</button></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">A C.1 vem da aba Caracterização (C.1) e a C.2 reúne todas as fontes do estudo. A extensão da zona, o tipo de ventilação e a referência da extensão são preenchidos na aba Grau, disponibilidade e zona. As mesmas tabelas entram no memorial.</div></div><div id="res"></div>`;
   },
   res() {
-    const e = S.estudo, L = listaDados(S.fontes);
+    const e = S.estudo, L = listaDados(expandir(S.fontes));
     const cab = `Planta: ${esc(e.planta || e.local || '—')} · Desenhos de referência: ${esc(e.desenhos || '—')}`;
     return `<div id="lst"><div class="panel"><h2>Tabela C.1 · Parte I: lista e características dos materiais inflamáveis<span>${cab}</span></h2>${lstHtml(C1H, L.c1)}<div class="muted" style="font-size:12px;margin-top:8px">Normalmente a pressão de vapor é dada; na ausência dela o ponto de ebulição pode ser utilizado (5.4.1d). Pressão de vapor a 20 °C calculada pelo Antoine quando há coeficientes.</div></div>
       <div class="panel"><h2>Tabela C.2 · Parte II: lista das fontes de risco<span>${cab}</span></h2>${lstHtml(C2H, L.c2)}<div class="muted" style="font-size:12px;margin-top:8px">Grau: C contínuo, P primário, S secundário. Estado: G gás, L líquido, GL gás liquefeito, S sólido. Tipo de ventilação: N natural, A artificial.</div></div></div>`;
   },
 };
+
+
+/* ---- Caracterização dos produtos (etapa 1): monta a Tabela C.1 antes das fontes ---- */
+const TIPOS_PROD = ['Matéria-prima', 'Solvente', 'Mistura', 'Catalisador / iniciador', 'Intermediário', 'Produto acabado'];
+function listaEstudo() {
+  if (!Array.isArray(S.estudoProdutos)) { // estudos antigos: a lista nasce dos produtos já usados nas fontes
+    S.estudoProdutos = []; const seen = new Set();
+    S.fontes.forEach(f => [f.pid].concat(f.prods || []).forEach(id => { if (id && !seen.has(id)) { seen.add(id); S.estudoProdutos.push({ pid: id, rotulo: '', tipo: '', obs: '' }); } }));
+  }
+  return S.estudoProdutos.filter(x => prodBase(x.pid));
+}
+function linhaC1(id) {
+  const P = prod(id), b = prodBase(id), ent = (S.estudoProdutos || []).find(x => x.pid === id) || {};
+  const g = P.gamma || (P.cp_gas && P.M ? E.gama(P.cp_gas, P.M) : null);
+  const pv = P.ant && P.ant.A != null ? E.antoine(P.ant, 20) / 1000 : null;
+  const dados = 'Dados: ' + [...new Set(Object.values(P._src).filter(Boolean).map(s => srcNome(P.id, s)).concat([b.origem ? b.origem : srcNome(P.id, 'norma')]))].join('; ');
+  return { id, nome: (ent.rotulo || '').trim() || P.nome, comp: P.formula || (b.origem === 'mistura' ? 'mistura' : '—'), tipo: ent.tipo || '', fulgor: P.fulgor, lieM: lieMass(P), lieV: P.lie_v, pv, fusao: P.fusao, ebul: P.ebul, gama: g, dens: P.dens, ign: P.ign, grupo: P.grupo, classeT: P.classeT, M: P.M, obs: ((ent.obs || '').trim() ? ent.obs.trim() + ' | ' : '') + dados };
+}
+TABS.carac = {
+  view() {
+    const L = listaEstudo(), usadoF = id => S.fontes.some(f => f.pid === id || (f.prods || []).includes(id));
+    const linhas = L.map((x, i) => {
+      const r = linhaC1(x.pid), P = prodBase(x.pid), falta = !(r.M && (r.lieV || r.lieM));
+      return `<tr><td>${i + 1}</td><td style="min-width:200px"><b>${esc(P.nome)}</b><div class="muted" style="font-size:11px">${esc(r.comp)} · ${esc(P.cas || P.id)}</div>${falta ? '<div class="pill warn" style="margin-top:4px">falta M ou LIE</div>' : ''}${usadoF(x.pid) ? '' : '<div class="muted" style="font-size:11px">ainda sem fonte</div>'}</td>
+        <td><input class="txt" style="width:150px" data-ca="${i}|rotulo" value="${esc(x.rotulo || '')}" placeholder="${esc(P.nome)}"></td>
+        <td><select data-ca="${i}|tipo"><option value=""></option>${TIPOS_PROD.map(o => `<option ${x.tipo === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
+        <td>${esc(fmt(r.fulgor, 3))}</td><td>${esc(fmt(r.lieV, 3))}</td><td>${esc(r.grupo || '—')}</td><td>${esc(r.classeT || '—')}</td>
+        <td><input class="txt" style="width:200px" data-ca="${i}|obs" value="${esc(x.obs || '')}" placeholder="Ex.: receita A, FDS Synthro"></td>
+        <td style="white-space:nowrap"><button class="btn sm" data-camv="${i}|-1" title="Subir">↑</button><button class="btn sm" data-camv="${i}|1" title="Descer">↓</button><button class="btn sm" data-cadel="${i}" title="Remover">×</button></td></tr>`;
+    }).join('');
+    return `<div class="panel"><h2>Etapa 1 · Caracterização dos produtos<span>monta a Tabela C.1</span></h2>
+      <p class="muted">Inclua aqui todos os produtos do estudo (matérias-primas, solventes, catalisadores, misturas). Esta lista é a Tabela C.1: ela exporta para Excel e só depois cada fonte escolhe o seu produto, sempre a partir dela. Dados de cada produto: Banco de produtos e Misturas.</p>
+      <div class="grid"><label class="fld"><span class="fl">Adicionar produto do banco</span><input class="txt" list="dl-prod" data-caadd placeholder="nome, fórmula ou CAS" autocomplete="off"></label>
+      <label class="fld"><span class="fl">Misturas salvas</span><button class="btn" id="caMix" type="button">Adicionar todas as misturas</button></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="caXls">Baixar C.1 (.xlsx)</button><button class="btn" data-go="listas">Ver C.1 e C.2</button><button class="btn" data-go="fonte">Etapa 2 · Fontes</button></div></div>
+    <div class="panel"><h2>Produtos do estudo<span>${L.length} na C.1</span></h2>${L.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Nº</th><th>Produto</th><th>Nome na C.1</th><th>Tipo</th><th>Fulgor (°C)</th><th>LIE (% vol)</th><th>Grupo</th><th>Classe T</th><th>Observações</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<div class="empty">Nenhum produto ainda. Adicione acima.</div>'}
+      <div class="note info" style="margin-top:10px">O Nº desta tabela é a "Referência (item C.1)" da C.2. Para uma receita (mistura), cadastre-a em Misturas e adicione aqui; o valor mais crítico entre componentes fica no cadastro da mistura. Para ajustar um dado do produto, use o Banco de produtos.</div></div>`;
+  },
+};
+document.addEventListener('input', e => { const el = e.target, k = el.dataset && el.dataset.ca; if (!k || el.tagName === 'SELECT') return; const [i, c] = k.split('|'); const x = listaEstudo()[+i]; if (x) { x[c] = el.value; save(); } });
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset) return;
+  if (el.dataset.ca && el.tagName === 'SELECT') { const [i, c] = el.dataset.ca.split('|'); const x = listaEstudo()[+i]; if (x) { x[c] = el.value; save(); } }
+  if ('caadd' in el.dataset) { const id = pidFromLabel(el.value); if (!id) { toast('Produto não encontrado no banco'); return; } if (listaEstudo().some(x => x.pid === id)) { toast('Produto já está na C.1'); el.value = ''; return; } S.estudoProdutos.push({ pid: id, rotulo: '', tipo: '', obs: '' }); save(); fillDatalist(); render(); }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'caMix') { listaEstudo(); let n = 0; S.custom.filter(p => p.origem === 'mistura').forEach(p => { if (!S.estudoProdutos.some(x => x.pid === p.id)) { S.estudoProdutos.push({ pid: p.id, rotulo: '', tipo: 'Mistura', obs: '' }); n++; } }); toast(n + ' mistura(s) adicionada(s)'); save(); fillDatalist(); render(); return; }
+  if (t.dataset.cadel !== undefined) { const x = listaEstudo()[+t.dataset.cadel]; if (!x) return; if (S.fontes.some(f => f.pid === x.pid || (f.prods || []).includes(x.pid)) && !confirm('Este produto é usado por fontes. Remover só o tira da C.1; as fontes continuam com ele. Remover?')) return; S.estudoProdutos = S.estudoProdutos.filter(y => y !== x); save(); fillDatalist(); render(); return; }
+  if (t.dataset.camv !== undefined) { const [i, d] = t.dataset.camv.split('|').map(Number), a = S.estudoProdutos, j = i + d; const L = listaEstudo(); if (!L[i] || !L[j]) return; const ia = a.indexOf(L[i]), ja = a.indexOf(L[j]); [a[ia], a[ja]] = [a[ja], a[ia]]; save(); render(); return; }
+  if (t.id === 'caXls' || t.id === 'xlsC1' || t.id === 'xlsC2') {
+    const L = listaDados(expandir(S.fontes)), c1 = t.id !== 'xlsC2';
+    const nome = (c1 ? 'Tabela_C1_' : 'Tabela_C2_') + slugN(S.estudo.projeto || S.estudo.planta) + '.xlsx';
+    baixarArq(nome, xlsxBytes(c1 ? 'C.1' : 'C.2', c1 ? C1H : C2H, c1 ? L.c1 : L.c2), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('Arquivo ' + nome + ' gerado');
+  }
+});
+/* grava .xlsx sem biblioteca: ZIP sem compressão + XML mínimo */
+const CRC_T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  files.forEach(([nm, txt]) => {
+    const n = enc.encode(nm), d = enc.encode(txt), c = crc32(d), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+    parts.push(new Uint8Array(h.buffer), n, d);
+    const g = new DataView(new ArrayBuffer(46));
+    g.setUint32(0, 0x02014b50, true); g.setUint16(4, 20, true); g.setUint16(6, 20, true); g.setUint16(8, 0x0800, true); g.setUint32(16, c, true); g.setUint32(20, d.length, true); g.setUint32(24, d.length, true); g.setUint16(28, n.length, true); g.setUint32(42, off, true);
+    cen.push(new Uint8Array(g.buffer), n); off += 30 + n.length + d.length;
+  });
+  const cs = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]));
+}
+function xlsxBytes(aba, head, rows) {
+  const X = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const col = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  const cel = (v, i, r, st) => { const ref = col(i) + r, s = String(v ?? ''); return /^-?\d+(,\d+)?$/.test(s) && !st ? `<c r="${ref}"><v>${s.replace(',', '.')}</v></c>` : `<c r="${ref}" t="inlineStr"${st ? ' s="1"' : ''}><is><t xml:space="preserve">${X(s)}</t></is></c>`; };
+  const linha = (a, r, st) => `<row r="${r}">${a.map((v, i) => cel(v, i, r, st)).join('')}</row>`;
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${head.map((h, i) => `<col min="${i + 1}" max="${i + 1}" width="${i === 1 || i === head.length - 1 ? 38 : 16}" customWidth="1"/>`).join('')}</cols><sheetData>${linha(head, 1, true)}${rows.map((r, k) => linha(r, k + 2)).join('')}</sheetData></worksheet>`;
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    ['[Content_Types].xml', H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', H + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${X(aba)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', H + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/worksheets/sheet1.xml', sheet]]);
+}
 
 /* ---- Interface: dicas, recolher, avisos, tema ---- */
 const TIPS = {
@@ -1712,7 +1804,7 @@ const DP = {
 };
 
 function dispCalc(f) {
-  const c = calc(f), d = f.disp, P = c.P, out = { c, w: [] };
+  const c = calc(dispFonte(f)), d = f.disp, P = c.P, out = { c, w: [] };
   if (!P || !(c.lie > 0)) { out.miss = 'produto com LIE'; return out; }
   const q = d.qMan && d.qFonte === 'man' ? d.qMan : c.dGdt;
   if (!(q > 0)) { out.miss = 'taxa de liberação'; return out; }
@@ -1751,8 +1843,8 @@ function dispCalc(f) {
 
 TABS.disp = {
   view(f) {
-    const d = f.disp, c = calc(f);
-    return `<div class="panel"><h2>Liberação<span>Yellow Book, cap. 2 e 4</span></h2>${c.P ? prodBox(f, c) : ''}<div class="grid" style="margin-top:10px">
+    const d = f.disp, c = calc(dispFonte(f));
+    return `<div class="panel"><h2>Liberação<span>Yellow Book, cap. 2 e 4</span></h2>${c.P ? prodBox(f, c) : ''}${dispSelHtml(f)}<div class="grid" style="margin-top:10px">
       ${selField('Modelo', 'f.disp.modo', d.modo, [['auto', 'Jato livre e pluma gaussiana'], ['pluma', 'Só pluma gaussiana (baixo momento)']], { reload: 1, tip: 'Jato livre (item 4.5.4.1, Chen e Rodi) para liberação de gás com velocidade alta; pluma gaussiana (item 4.5.3) para gás passivo carregado pelo vento.' })}
       ${selField('Direção do jato', 'f.disp.dir', d.dir, [['H', 'Horizontal'], ['V', 'Vertical para cima']], { tip: 'Para jato vertical de gás mais pesado que o ar a altura máxima é limitada (equação 4.79).' })}
       ${selField('Taxa usada', 'f.disp.qFonte', d.qFonte, [['calc', 'Taxa calculada na fonte'], ['man', 'Taxa informada']], { reload: 1 })}
@@ -1771,7 +1863,7 @@ TABS.disp = {
   res(f) {
     const o = dispCalc(f);
     UI.dpCls = UI.dpCls === undefined ? null : UI.dpCls;
-    if (o.miss) return `<div class="panel">${notes(['Falta ' + o.miss + ' para calcular a dispersão.'])}</div>`;
+    if (o.miss) return `<div class="panel">${notes(['Falta ' + o.miss + ' para calcular a dispersão' + (o.c && o.c.miss && o.c.miss.length ? ' (' + o.c.miss.join(', ') + ')' : '') + '.' + (f.disp.pid && f.disp.pid !== f.pid ? ' O composto escolhido precisa ter esses dados no Banco de produtos (aba Dados).' : '')])}</div>`;
     const c = o.c, j = o.jet;
     const crit = o.crit.map(x => x[0]);
     let h = `<div class="tiles">${tile('Taxa', fmt(o.q, 4), 'kg/s', fmt(o.q * 3600, 4) + ' kg/h')}${tile('LIE na T ambiente', fmt(o.lieKg * 1000, 4), 'g/m³', fmt(c.P.lie_v, 3) + ' % vol')}${tile('Vapor / ar', fmt(o.rhov / o.rhoa, 3), '', 'massa específica relativa')}${tile('Extensão adotada', fmt(o.ext, 3), 'm', crit[o.ic])}</div>`;
@@ -1899,6 +1991,7 @@ const extTxt = (x, k) => x[k] !== null && x[k] !== undefined && x[k] !== '' ? fm
 function dispMemorial(M, f) {
   const o = dispCalc(f); if (o.miss) return;
   M.sub('Extensão por dispersão atmosférica');
+  if (f.disp.pid && f.disp.pid !== f.pid) M.p(`Composto analisado na dispersão: ${o.c.P.nome}, com a geometria, as condições de processo e a ventilação da fonte; a taxa de liberação foi recalculada para esse composto.`);
   M.p('Como cálculo complementar à NBR IEC 60079-10-1, a distância até o limite de inflamabilidade foi estimada com os modelos do Yellow Book (TNO CPR 14E, capítulo 4), com as condições meteorológicas e os parâmetros recomendados pelo Purple Book (TNO CPR 18E).');
   M.p(`Taxa de liberação: ${fmt(o.q, 5)} kg/s. Altura da liberação: ${fmt(o.h, 3)} m; altura do receptor: ${fmt(o.zr, 3)} m. Rugosidade z₀ = ${fmt(o.z0, 3)} m; tempo de média de ${fmt(o.tav, 3)} s (Purple Book: 20 s para inflamáveis). LIE na temperatura ambiente: ${fmt(o.lieKg * 1000, 4)} g/m³.`);
   if (o.jet) {
@@ -2155,7 +2248,7 @@ function renderSide() {
 function renderTop() {
   const [t, r] = TITLES[S.tab] || ['', ''];
   $('#ttl').innerHTML = `${esc(t)}${r ? `<small>${esc(r)} · ABNT NBR IEC 60079-10-1:2009</small>` : '<small>ABNT NBR ISO/IEC 80079-20-1:2020 · Tabela B.1</small>'}`;
-  const showSrc = !['inicio', 'final', 'produtos', 'misturas', 'conf', 'tutorial'].includes(S.tab);
+  const showSrc = !['inicio', 'final', 'produtos', 'misturas', 'conf', 'tutorial', 'carac'].includes(S.tab);
   $('#src').innerHTML = showSrc ? `<select id="fsel" aria-label="Fonte de risco">${S.fontes.map(f => `<option value="${f.id}" ${f.id === S.atual ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select><button class="btn sm" id="fnew">Nova fonte</button><button class="btn sm" id="fdup">Duplicar</button><button class="btn sm" id="fdel" ${S.fontes.length < 2 ? 'disabled' : ''}>Excluir</button>` : '';
 }
 function go(tab) {
@@ -2304,7 +2397,27 @@ document.addEventListener('click', e => {
 const FILES = {}; // arquivos anexados nesta sessão (id do anexo → File)
 const idFonte = f => 'FR-' + String(S.fontes.indexOf(f) + 1).padStart(2, '0');
 const ESTADO_TXT = { G: 'Gás/vapor', L: 'Líquido' };
-const usados = () => { const ids = []; S.fontes.forEach(f => { if (f.pid && !ids.includes(f.pid)) ids.push(f.pid); }); return ids; };
+const prodsDe = f => { const ids = []; [f.pid].concat(f.prods || []).forEach(p => { if (p && !ids.includes(p)) ids.push(p); }); return ids; };
+const usados = () => { const ids = []; S.fontes.forEach(f => prodsDe(f).forEach(p => { if (!ids.includes(p)) ids.push(p); })); return ids; };
+/* uma fonte com vários produtos vira uma linha por produto (mesma geometria, condições e ventilação) */
+function expandir(fs) {
+  const out = [];
+  fs.forEach(f => {
+    const ids = prodsDe(f);
+    if (ids.length <= 1) { out.push(f); return; }
+    ids.forEach(id => out.push(Object.assign({}, f, { pid: id, nome: f.nome + ' (' + ((prod(id) || {}).nome || id) + ')', disp: Object.assign({}, f.disp, { pid: '' }), _base: f })));
+  });
+  return out;
+}
+const SEV = { z0: 3, z1: 2, z2: 1, zn: 0 };
+function itens() { return S.fontes.flatMap(f => expandir([f]).map(fx => ({ f, fx, st: fonteStatus(fx), multi: !!fx._base }))); }
+function fonteAgg(f) {
+  const its = expandir([f]).map(fx => ({ fx, st: fonteStatus(fx) }));
+  const rank = it => { const z = it.st.c.zona; const s = z ? (SEV[zonaClass(z.texto)] ?? -1) : -1; const e = it.st.ext || {}; return [s, Math.max(+e.H || 0, +e.V || 0), it.st.c.dGdt || 0]; };
+  const gov = its.reduce((a, b) => { const ra = rank(a), rb = rank(b); for (let i = 0; i < 3; i++) { if (rb[i] > ra[i]) return b; if (rb[i] < ra[i]) return a; } return a; });
+  const all = k => its.every(x => x.st[k]);
+  return { c: gov.st.c, ext: gov.st.ext, nc: gov.st.nc, prod: all('prod'), taxa: all('taxa'), vent: all('vent'), zona: all('zona'), extOk: all('extOk'), its, gov, n: its.length };
+}
 const pv20 = P => P && P.ant && P.ant.A != null ? E.antoine(P.ant, 20) / 1000 : (P && P.pv ? P.pv / 1000 : null);
 
 function fonteStatus(f) {
@@ -2326,8 +2439,8 @@ function pendencias() {
   const L = [], add = (n, msg, tab, fid) => L.push({ n, msg, tab, fid });
   const e = S.estudo || {};
   [['projeto', 'Projeto'], ['cliente', 'Cliente'], ['autor', 'Elaborado por']].forEach(([k, l]) => { if (!String(e[k] || '').trim()) add('warn', `Dados do estudo: "${l}" não preenchido.`, 'final'); });
-  S.fontes.forEach(f => {
-    const st = fonteStatus(f), c = st.c, nm = f.nome || f.id;
+  itens().forEach(({ f, fx, st }) => {
+    const c = st.c, nm = (f.nome || f.id) + (fx._base ? ' (' + ((c.P || {}).nome || fx.pid) + ')' : '');
     if (!c.P) { add('bad', `${nm}: produto não escolhido.`, 'fonte', f.id); return; }
     if (c.miss.length) add('bad', `${nm}: faltam ${c.miss.join(', ')}.`, f.taxa === 'liq' ? 'liq' : 'gas', f.id);
     else if (!st.zona) add('bad', `${nm}: zona não definida (confira ventilação, f e disponibilidade).`, 'vz', f.id);
@@ -2356,7 +2469,7 @@ const ETAPAS = [
 TABS.inicio = {
   view() { return `<div id="res"></div>`; },
   res() {
-    const fs = S.fontes.map(f => ({ f, st: fonteStatus(f) }));
+    const fs = S.fontes.map(f => ({ f, st: fonteAgg(f) }));
     const pend = pendencias(), nbad = pend.filter(p => p.n === 'bad').length;
     const prog = ETAPAS.map(([tab, t, s, fn]) => { const [ok, tot] = fn(fs); return { tab, t, s, ok, tot, done: tot > 0 && ok === tot }; });
     const prox = prog.find(p => !p.done);
@@ -2367,7 +2480,7 @@ TABS.inicio = {
     const falha = prox && chave[prox.tab] ? fs.find(x => !x.st[chave[prox.tab]]) : null, pend1 = falha ? falha.f.id : '';
     const steps = prog.map((p, i) => `<button class="stp ${p.done ? 'done' : p === prox ? 'now' : ''}" data-gof="|${p.tab}"><i>${p.done ? '✓' : i + 1}</i><b>${p.t}</b><span>${p.s}</span><em>${p.ok} de ${p.tot}</em></button>`).join('');
     const cell = (ok, f, tab) => `<td class="c"><button class="dot ${ok ? 'ok' : 'no'}" data-gof="${f.id}|${tab}" title="${ok ? 'completo' : 'pendente: clique para abrir'}">${ok ? '✓' : '✕'}</button></td>`;
-    const matriz = fs.map(({ f, st }) => `<tr><td><b>${esc(idFonte(f))}</b> ${esc(f.nome)}<div class="muted" style="font-size:12px">${esc(f.local || '')}</div></td><td>${st.c.P ? esc(st.c.P.nome) : '<span class="muted">—</span>'}</td>${cell(st.prod, f, 'fonte')}${cell(st.taxa, f, f.taxa === 'liq' ? 'liq' : 'gas')}${cell(st.zona, f, 'vz')}${cell(st.extOk, f, 'disp')}<td>${st.zona ? zonaPill(st.c.zona) : '<span class="pill">—</span>'}</td></tr>`).join('');
+    const matriz = fs.map(({ f, st }) => `<tr><td><b>${esc(idFonte(f))}</b> ${esc(f.nome)}<div class="muted" style="font-size:12px">${esc(f.local || '')}</div></td><td>${st.c.P ? esc(st.c.P.nome) : '<span class="muted">—</span>'}${st.n > 1 ? ` <span class="pill info">+${st.n - 1}</span>` : ''}</td>${cell(st.prod, f, 'fonte')}${cell(st.taxa, f, f.taxa === 'liq' ? 'liq' : 'gas')}${cell(st.zona, f, 'vz')}${cell(st.extOk, f, 'disp')}<td>${st.zona ? zonaPill(st.c.zona) : '<span class="pill">—</span>'}</td></tr>`).join('');
     return `
     <div class="tiles">${tile('Etapas concluídas', feitos, 'de ' + prog.length, nbad ? nbad + ' pendência(s) impeditiva(s)' : 'sem pendências impeditivas')}${tile('Fontes de risco', S.fontes.length, '', nz.length + ' com zona definida')}${tile('Zona 0', cnt('z0'), '', '')}${tile('Zona 1', cnt('z1'), '', '')}${tile('Zona 2', cnt('z2'), '', cnt('zn') + ' não classificada(s)')}</div>
     <div class="panel"><h2>Etapas do estudo<span>clique para ir direto à etapa</span></h2>
@@ -2392,20 +2505,24 @@ function tabProdutos() {
     usados().map(id => { const P = prod(id); return [P.nome, P.formula, P.cas, fmt(P.M, 5), fmt(P.lie_v, 3), fmt(P.fulgor, 4), fmt(P.ign, 4), P.classeT, P.grupo, fmt(pv20(P), 4), fmt(P.rho_liq, 4)]; }));
 }
 function tabFontes() {
-  return T(['ID', 'Fonte de risco', 'Local', 'Produto', 'Estado', 'Grau', 'T (°C)', 'p (kPa abs.)'],
-    S.fontes.map(f => { const P = prod(f.pid); return [idFonte(f), f.nome, f.local, P && P.nome, ESTADO_TXT[f.estado] || f.estado, GRAU[f.grau], fmt(f.proc.T - 273.15, 4), fmt(f.proc.p / 1000, 4)]; }));
+  return T(['ID', 'Fonte de risco', 'Local', 'Produto(s)', 'Estado', 'Grau', 'T (°C)', 'p (kPa abs.)'],
+    S.fontes.map(f => [idFonte(f), f.nome, f.local, prodsDe(f).map(id => (prod(id) || {}).nome || id).join('; '), ESTADO_TXT[f.estado] || f.estado, GRAU[f.grau], fmt(f.proc.T - 273.15, 4), fmt(f.proc.p / 1000, 4)]));
 }
 function tabTaxas() {
   return T(['ID', 'Fonte', 'Produto', 'Método', 'dG/dt (kg/s)', 'k', 'LIE (kg/m³)', '(dV/dt)min (m³/s)'],
-    S.fontes.map(f => { const c = calc(f); return [idFonte(f), f.nome, c.P && c.P.nome, c.taxaRef, fmt(c.dGdt, 4), fmt(c.k, 3), fmt(c.lie, 4), fmt(c.dVdt, 4)]; }));
+    itens().map(({ f, st }) => { const c = st.c; return [idFonte(f), f.nome, c.P && c.P.nome, c.taxaRef, fmt(c.dGdt, 4), fmt(c.k, 3), fmt(c.lie, 4), fmt(c.dVdt, 4)]; }));
 }
 function tabVent() {
-  return T(['ID', 'Ambiente', 'Vo (m³)', 'C (s⁻¹)', 'f', 'Vz (m³)', 'Grau de ventilação', 'Disponibilidade', 't persist. (s)'],
-    S.fontes.map(f => { const c = calc(f); return [idFonte(f), f.vent.grp || (f.vent.amb === 'aberto' ? 'Área aberta' : 'Ambiente fechado'), fmt(c.Vo, 4), fmt(c.C, 4), fmt(c.f, 3), c.vent ? fmt(c.vent.Vz, 4) : '—', c.gv ? c.gv.grau + ' (' + c.gv.sigla + ')' : '—', f.vent.disp, c.pers && isFinite(c.pers.t) ? fmt(c.pers.t, 4) : '—']; }));
+  return T(['ID', 'Produto', 'Ambiente', 'Vo (m³)', 'C (s⁻¹)', 'f', 'Vz (m³)', 'Grau de ventilação', 'Disponibilidade', 't persist. (s)'],
+    itens().map(({ f, st }) => { const c = st.c; return [idFonte(f), c.P && c.P.nome, f.vent.grp || (f.vent.amb === 'aberto' ? 'Área aberta' : 'Ambiente fechado'), fmt(c.Vo, 4), fmt(c.C, 4), fmt(c.f, 3), c.vent ? fmt(c.vent.Vz, 4) : '—', c.gv ? c.gv.grau + ' (' + c.gv.sigla + ')' : '—', f.vent.disp, c.pers && isFinite(c.pers.t) ? fmt(c.pers.t, 4) : '—']; }));
 }
 function tabClass() {
   return T(['ID', 'Fonte', 'Local', 'Produto', 'Grau', 'Tipo de zona', 'Extensão vertical (m)', 'Extensão horizontal (m)', 'Base da extensão', 'Grupo | Classe T'],
-    S.fontes.map(f => { const st = fonteStatus(f), c = st.c; return [idFonte(f), f.nome, f.local, c.P && c.P.nome, GRAU[f.grau], zonaStr(c), extStr(st, 'V'), extStr(st, 'H'), st.ext && st.ext.ref ? st.ext.ref : '', c.P ? (c.P.grupo || '—') + ' | ' + (c.P.classeT || '—') : '—']; }));
+    itens().map(({ f, st }) => { const c = st.c; return [idFonte(f), f.nome, f.local, c.P && c.P.nome, GRAU[f.grau], zonaStr(c), extStr(st, 'V'), extStr(st, 'H'), st.ext && st.ext.ref ? st.ext.ref : '', c.P ? (c.P.grupo || '—') + ' | ' + (c.P.classeT || '—') : '—']; }));
+}
+function tabResumo() {
+  return T(['ID', 'Fonte', 'Local', 'Grau', 'Produtos avaliados', 'Produto governante', 'Tipo de zona', 'Extensão vertical (m)', 'Extensão horizontal (m)'],
+    S.fontes.map(f => { const a = fonteAgg(f), c = a.c; return [idFonte(f), f.nome, f.local, GRAU[f.grau], a.n, c.P && c.P.nome, zonaStr(c), extStr(a, 'V'), extStr(a, 'H')]; }));
 }
 function tabB1() {
   const g = [['C', 'Contínuo'], ['P', 'Primário'], ['S', 'Secundário']], v = ['Alto', 'Médio', 'Baixo'], d = ['Boa', 'Satisfatória', 'Pobre'];
@@ -2425,22 +2542,22 @@ const H2_ = t => `<h2 style="font-family:Calibri,Arial,sans-serif;font-size:13pt
 const H4_ = t => `<h4 style="font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#555F69;margin:10pt 0 3pt">${esc(t)}</h4>`;
 function estudoHTML() {
   const e = S.estudo || {}, hoje = new Date().toLocaleDateString('pt-BR');
-  const fs = S.fontes.map(f => ({ f, st: fonteStatus(f) }));
+  const fs = S.fontes.map(f => ({ f, st: fonteAgg(f) }));
   const nMan = S.fontes.filter(f => f.extMode === 'man').length, nAuto = S.fontes.length - nMan;
   const cnt = k => fs.filter(x => x.st.zona && zonaClass(x.st.c.zona.texto) === k).length;
   const capa = `<div style="text-align:center;margin-top:70pt;font-family:Calibri,Arial,sans-serif"><p style="font-size:11pt;letter-spacing:2px;color:#555F69">RELATÓRIO TÉCNICO</p><h1 style="font-size:22pt;color:#17324D;margin:8pt 0">ESTUDO DE CLASSIFICAÇÃO DE ÁREAS (ATEX)</h1><p style="font-size:11pt">Atmosferas explosivas de gás e vapor inflamável, conforme ABNT NBR IEC 60079-10-1</p><p style="font-size:12pt;margin-top:24pt">Preparado para <b>${esc(e.cliente || '—')}</b>${e.local ? ' | ' + esc(e.local) : ''}</p><p style="font-size:12pt">Projeto: <b>${esc((e.projeto || '—').toUpperCase())}</b></p>
     <table style="border-collapse:collapse;width:90%;margin:30pt auto"><tr>${['Planta', 'Revisão', 'Data', 'Elaborado por'].map(h => `<th style="${TH.s};${TH.h}">${h}</th>`).join('')}</tr><tr>${[e.planta || e.local, e.rev || '0', e.data || hoje, e.autor].map(v => `<td style="${TH.s}">${esc(v || '—')}</td>`).join('')}</tr></table></div>`;
   const sum = H1_('Sumário') + `<ol style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.6"><li>Introdução</li><li>Metodologia</li><li>Resultados e discussão</li><li>Conclusão</li></ol><p style="font-family:Calibri,Arial,sans-serif;font-size:11pt">Apêndice A – Memorial de cálculo<br>Anexo A – Fichas de Informações de Segurança (FDS)<br>Anexo B – Desenhos e mapas de áreas classificadas<br>Anexo C – Outros documentos</p>`;
   const c1 = H1_('1 Introdução') + H2_('1.1 Objetivo') + P_(`Este relatório apresenta o estudo de classificação de áreas do projeto <b>${esc(e.projeto || '—')}</b>${e.cliente ? ' (' + esc(e.cliente) + ')' : ''}, com o objetivo de identificar as fontes de risco de gás e vapor inflamável, determinar o tipo de zona (0, 1 ou 2) de cada uma e delimitar a extensão das zonas ao seu redor.`)
-    + H2_('1.2 Escopo') + P_(`O estudo abrange <b>${S.fontes.length}</b> fonte(s) de risco e <b>${usados().length}</b> produto(s) ou mistura(s)${e.desenhos ? ', com referência aos desenhos ' + esc(e.desenhos) : ''}.`)
+    + H2_('1.2 Escopo') + P_(`O estudo abrange <b>${S.fontes.length}</b> fonte(s) de risco e <b>${usados().length}</b> produto(s) ou mistura(s), com ${itens().length} combinação(ões) fonte × produto${e.desenhos ? ', com referência aos desenhos ' + esc(e.desenhos) : ''}.`)
     + H2_('1.3 Documentos de referência') + P_('ABNT NBR IEC 60079-10-1; ABNT NBR ISO/IEC 80079-20-1 (propriedades dos gases e vapores); ABNT NBR IEC 60079-0; ABNT NBR IEC 60079-17; TNO Yellow Book (CPR 14E) e Purple Book (CPR 18E); Fichas de Informações de Segurança dos produtos (Anexo A).');
   const c2 = H1_('2 Metodologia') + H2_('2.1 Fundamentos') + P_('A norma define a zona pela frequência e pela duração da atmosfera explosiva. As definições adotadas estão resumidas a seguir.')
     + T(['Zona', 'Definição'], [['Zona 0', 'Atmosfera explosiva de gás presente continuamente, por longos períodos ou com frequência.'], ['Zona 1', 'Atmosfera explosiva de gás provável de se formar ocasionalmente em operação normal.'], ['Zona 2', 'Atmosfera explosiva de gás improvável em operação normal e, se ocorrer, de curta duração.']])
-    + H2_('2.2 Sequência de cálculo') + P_(`Para cada fonte determinou-se: (1) o grau de liberação (contínuo, primário ou secundário, Anexo A.1); (2) a taxa de liberação de gás ou vapor, por escoamento de ${S.fontes.some(f => f.taxa === 'liq') ? 'líquido (A.3.1) e ' : ''}gás (A.3.2)${S.fontes.some(f => f.taxa === 'man') ? ' ou valor informado' : ''}; (3) a vazão mínima de ventilação (dV/dt)min e o volume hipotético Vz (B.5.2); (4) o grau da ventilação (alto, médio ou baixo) e a disponibilidade (boa, satisfatória ou pobre) e, por fim, (5) o tipo de zona pela Tabela B.1, reproduzida abaixo.`) + tabB1()
+    + H2_('2.2 Sequência de cálculo') + P_(`Para cada fonte e produto determinou-se: (1) o grau de liberação (contínuo, primário ou secundário, Anexo A.1); (2) a taxa de liberação de gás ou vapor, por escoamento de ${S.fontes.some(f => f.taxa === 'liq') ? 'líquido (A.3.1) e ' : ''}gás (A.3.2)${S.fontes.some(f => f.taxa === 'man') ? ' ou valor informado' : ''}; (3) a vazão mínima de ventilação (dV/dt)min e o volume hipotético Vz (B.5.2); (4) o grau da ventilação (alto, médio ou baixo) e a disponibilidade (boa, satisfatória ou pobre) e, por fim, (5) o tipo de zona pela Tabela B.1, reproduzida abaixo.`) + tabB1()
     + H2_('2.3 Extensão das zonas') + P_(`A extensão foi determinada ${nAuto ? `por dispersão atmosférica, com as equações do Yellow Book (CPR 14E) e do Purple Book (CPR 18E), usando jato livre e pluma gaussiana quando aplicável, e arredondada para cima em múltiplos de 0,5 m (${nAuto} fonte(s))` : ''}${nAuto && nMan ? '; ' : ''}${nMan ? `por valor informado e justificado na tabela de resultados (${nMan} fonte(s))` : ''}. Quando a ventilação é baixa, a zona abrange todo o ambiente (B.5.3).`)
     + H2_('2.4 Produtos e premissas') + P_('As propriedades dos produtos, na ordem de prioridade do cadastro (norma 80079-20-1, cadastro próprio, PubChem), são as da Tabela 1. Misturas usam a lei de Raoult e a regra de Le Chatelier, conforme a aba Misturas.');
-  const c3 = H1_('3 Resultados e discussão') + H2_('3.1 Produtos avaliados') + tabProdutos() + H2_('3.2 Fontes de risco') + tabFontes() + H2_('3.3 Taxas de liberação') + tabTaxas() + H2_('3.4 Ventilação, grau e disponibilidade') + tabVent() + H2_('3.5 Classificação de áreas') + tabClass() + H2_('3.6 Mapas de áreas classificadas') + tabDesenhos();
-  const c4 = H1_('4 Conclusão') + P_(`Foram avaliadas ${S.fontes.length} fonte(s) de risco. O estudo resultou em ${cnt('z0')} fonte(s) com Zona 0, ${cnt('z1')} com Zona 1, ${cnt('z2')} com Zona 2 e ${cnt('zn')} em área não classificada, com as extensões da Tabela de classificação (3.5). Os equipamentos elétricos e não elétricos instalados nas zonas devem ter o grupo e a classe de temperatura compatíveis com os produtos, conforme a ABNT NBR IEC 60079-0.`);
+  const c3 = H1_('3 Resultados e discussão') + H2_('3.1 Produtos avaliados') + tabProdutos() + H2_('3.2 Fontes de risco') + tabFontes() + H2_('3.3 Taxas de liberação') + tabTaxas() + H2_('3.4 Ventilação, grau e disponibilidade') + tabVent() + H2_('3.5 Classificação de áreas') + H4_('Por fonte e produto') + tabClass() + H4_('Resumo: produto governante de cada fonte') + tabResumo() + H2_('3.6 Mapas de áreas classificadas') + tabDesenhos();
+  const c4 = H1_('4 Conclusão') + P_(`Foram avaliadas ${S.fontes.length} fonte(s) de risco. Em cada fonte com mais de um produto, a classificação adota o produto que gera a zona mais severa e, em igualdade, a maior extensão. O estudo resultou em ${cnt('z0')} fonte(s) com Zona 0, ${cnt('z1')} com Zona 1, ${cnt('z2')} com Zona 2 e ${cnt('zn')} em área não classificada, com as extensões da Tabela de classificação (3.5). Os equipamentos elétricos e não elétricos instalados nas zonas devem ter o grupo e a classe de temperatura compatíveis com os produtos, conforme a ABNT NBR IEC 60079-0.`);
   const saved = UI.memEsc; UI.memEsc = 'todas'; let mem; try { mem = buildMemorial(); } finally { UI.memEsc = saved; }
   const apA = `<div style="page-break-before:always">${mem.html}</div>`;
   const ax = H1_('Anexo A – FDS') + tabAnexosIdx().replace(/Sem dados\./, 'Nenhum anexo cadastrado.') + H1_('Anexo B – Desenhos e mapas') + tabDesenhos();
@@ -2464,7 +2581,7 @@ function manifesto() {
 function csvClass() {
   const q = v => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
   const H = ['ID', 'Fonte', 'Local', 'Produto', 'Estado', 'Grau', 'T (°C)', 'p (kPa abs.)', 'dG/dt (kg/s)', 'Vz (m3)', 'Grau de ventilação', 'Disponibilidade', 'Zona', 'Extensão vertical (m)', 'Extensão horizontal (m)', 'Base da extensão'];
-  const rows = S.fontes.map(f => { const st = fonteStatus(f), c = st.c; return [idFonte(f), f.nome, f.local, c.P && c.P.nome, ESTADO_TXT[f.estado], GRAU[f.grau], numCsv(f.proc.T - 273.15), numCsv(f.proc.p / 1000), numCsv(c.dGdt), c.vent ? numCsv(c.vent.Vz) : '', c.gv ? c.gv.grau : '', f.vent.disp, zonaStr(c), extStr(st, 'V'), extStr(st, 'H'), st.ext && st.ext.ref || ''].map(q).join(';'); });
+  const rows = itens().map(({ f, st }) => { const c = st.c; return [idFonte(f), f.nome, f.local, c.P && c.P.nome, ESTADO_TXT[f.estado], GRAU[f.grau], numCsv(f.proc.T - 273.15), numCsv(f.proc.p / 1000), numCsv(c.dGdt), c.vent ? numCsv(c.vent.Vz) : '', c.gv ? c.gv.grau : '', f.vent.disp, zonaStr(c), extStr(st, 'V'), extStr(st, 'H'), st.ext && st.ext.ref || ''].map(q).join(';'); });
   return '﻿' + [H.map(q).join(';')].concat(rows).join('\r\n');
 }
 
@@ -2530,6 +2647,46 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset && el.dataset.axf) { const a = S.anexos.find(x => x.id === el.dataset.axf), f = el.files[0]; if (!a || !f) return; FILES[a.id] = f; a.arquivo = f.name; a.tamanho = f.size; save(); render(); }
 });
+
+/* ---------- composto analisado na dispersão ---------- */
+function dispFonte(f) { const p = f.disp && f.disp.pid; return p && p !== f.pid ? Object.assign({}, f, { pid: p }) : f; }
+function dispSelHtml(f) {
+  const d = f.disp, ids = usados().slice();
+  ((S.mix && S.mix.linhas) || []).forEach(l => { if (l.pid && !ids.includes(l.pid)) ids.push(l.pid); });
+  if (d.pid && !ids.includes(d.pid)) ids.push(d.pid);
+  const nomeF = (prod(f.pid) || {}).nome || '—';
+  const opts = [['', 'Produto da fonte: ' + nomeF]].concat(ids.filter(id => id !== f.pid).map(id => [id, (prod(id) || {}).nome || id]));
+  const outro = d.pid && d.pid !== f.pid ? prod(d.pid) : null;
+  return `<div class="grid" style="margin-top:10px">
+    <label class="fld"><span class="fl">Composto analisado na dispersão</span><select data-dpsel>${opts.map(([v, t]) => `<option value="${esc(v)}" ${(d.pid || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><small>Produtos das fontes e componentes da mistura em edição.</small></label>
+    <label class="fld"><span class="fl">Ou buscar no banco de produtos</span><input class="txt" list="dl-prod" data-dpbusca placeholder="nome, fórmula ou CAS" autocomplete="off"><small>Escolha um item da lista para trocar o composto.</small></label></div>
+    ${outro ? `<div class="note info">Dispersão calculada para <b>${esc(outro.nome)}</b>, com a mesma geometria, condições de processo e ventilação da fonte. A taxa de liberação é recalculada para esse composto. Tipo de zona e tabelas das outras abas seguem o produto da fonte (${esc(nomeF)}). <button class="btn sm" data-dpreset>Voltar ao produto da fonte</button></div>` : ''}`;
+}
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset) return;
+  const f = cur();
+  if ('dpsel' in el.dataset) { f.disp.pid = el.value; save(); render(); return; }
+  if ('dpbusca' in el.dataset) { const id = pidFromLabel(el.value); if (id) { f.disp.pid = id === f.pid ? '' : id; save(); render(); } else toast('Composto não encontrado no banco'); }
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-dpreset]')) { cur().disp.pid = ''; save(); render(); } });
+
+/* ---------- vários produtos por fonte ---------- */
+function prodsPanel(f) {
+  const ids = prodsDe(f).slice(1), cand = usados().concat(((S.mix && S.mix.linhas) || []).map(l => l.pid).filter(Boolean)).filter((x, i, a) => a.indexOf(x) === i && !prodsDe(f).includes(x));
+  return `<div class="panel"><h2>Produtos avaliados nesta fonte<span>o pior caso governa a classificação</span></h2>
+    <div class="row"><span class="pill info">${esc((prod(f.pid) || {}).nome || '—')} (principal)</span>${ids.map(id => `<span class="pill">${esc((prod(id) || {}).nome || id)} <button class="btn sm" data-pxdel="${id}" title="Remover">×</button></span>`).join('')}</div>
+    <div class="grid" style="margin-top:10px">
+      <label class="fld"><span class="fl">Adicionar produto já usado</span><select data-pxsel><option value="">— escolher —</option>${cand.map(id => `<option value="${esc(id)}">${esc((prod(id) || {}).nome || id)}</option>`).join('')}</select></label>
+      <label class="fld"><span class="fl">Ou buscar no banco de produtos</span><input class="txt" list="dl-prod" data-pxbusca placeholder="nome, fórmula ou CAS" autocomplete="off"></label></div>
+    <div class="note info">Cada produto é calculado com a geometria, as condições de processo e a ventilação desta fonte, e entra no resumo, no memorial e no estudo. A fonte é classificada pelo produto mais severo. Cada produto precisa ter M, LIE e dados de taxa (cp ou γ, ρ do líquido) no Banco de produtos.</div></div>`;
+}
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset) return; const f = cur();
+  const add = id => { if (!id || prodsDe(f).includes(id)) return; f.prods = (f.prods || []).concat(id); save(); render(); };
+  if ('pxsel' in el.dataset) add(el.value);
+  if ('pxbusca' in el.dataset) { const id = pidFromLabel(el.value); if (id) add(id); else toast('Produto não encontrado no banco'); }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-pxdel]'); if (b) { const f = cur(); f.prods = (f.prods || []).filter(x => x !== b.dataset.pxdel); save(); render(); } });
 
 fillDatalist();
 if (SGI && SGI.somente_leitura) { document.documentElement.classList.add('sgi-ro'); }

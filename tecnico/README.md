@@ -79,3 +79,10 @@ O que a carga registra, sem mudar a conta da calculadora:
 - 2-etil-hexil acrilato não tem FDS. Entra com a Tabela B.1 (`n102`), marcado pendente, para as misturas 01 e 03
   terem componentes com Antoine. Catalisador, anidrido maleico, HDI, TDI e o intermediário ficam fora do vapor.
 - Receitas B e C do RT estão sem número. Tanque de água e tanque de recuperação não viram fonte.
+
+## Fluxo em duas etapas (C.1 antes das fontes)
+
+1. **Caracterização (C.1)** (grupo Dados): monta a lista de produtos do estudo (`S.estudoProdutos`: `pid`, `rotulo`, `tipo`, `obs`). Exporta a C.1 e a C.2 em `.xlsx`, gerado no navegador sem biblioteca externa.
+2. **Fontes**: o campo Produto lista primeiro os produtos da C.1. A "Referência (item C.1)" da C.2 é o Nº da C.1.
+
+Estudos antigos recebem a C.1 preenchida com os produtos já usados nas fontes (migração lazy em `listaEstudo()`). Ainda não há importação da C.1 por Excel nem duplicação de fonte por produto/temperatura. Depois de editar `classificacao_areas.html`, rode `python tecnico/calculadora/gerar_template.py`.
