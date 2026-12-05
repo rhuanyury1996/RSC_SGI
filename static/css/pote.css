@@ -1,0 +1,56 @@
+/* Aba Pote do Financeiro — usa os tokens do sgi.css */
+.pote-barra { justify-content: space-between; align-items: center; }
+.pote-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .35rem; }
+.pote-mes { display: grid; gap: .1rem; padding: .45rem .2rem; text-align: center; text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); font-weight: 750; }
+.pote-mes small { font-size: .68rem; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pote-mes small.fin-neg { color: var(--danger); }
+.pote-mes.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+
+.pote-hero { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 1.75rem; align-items: center; margin-bottom: 0; }
+.pote-jarro-area { text-align: center; }
+.pote-saldo { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; margin: .2rem 0 .8rem; }
+.pote-jarro { width: 220px; margin: 0 auto; }
+.pote-tampa { width: 150px; height: 26px; margin: 0 auto; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #374151, #111827); position: relative; z-index: 1; }
+.pote-vidro { height: 370px; margin-top: -2px; padding: 8px; display: flex; flex-direction: column; gap: 2px; border: 4px solid #cbd5e1; border-radius: 42px 42px 38px 38px; background: #f8fafc; overflow: hidden; position: relative; box-shadow: 0 18px 30px -18px rgba(15, 23, 42, .35); }
+.pote-vidro::after { content: ""; position: absolute; top: 24px; bottom: 24px; left: 16px; width: 12px; border-radius: 99px; background: rgba(255, 255, 255, .35); pointer-events: none; }
+.pote-vidro.vazio { justify-content: center; align-items: center; border-style: dashed; }
+.pote-vidro.vazio::after { display: none; }
+.pote-vidro p { color: var(--muted); padding: 0 1rem; margin: 0; font-size: .88rem; }
+.pote-camada { flex-basis: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.pote-camada:first-child { border-radius: 30px 30px 3px 3px; }
+.pote-camada:last-of-type { border-radius: 3px 3px 26px 26px; }
+.pote-camada span { background: #fff; color: var(--text); border-radius: 99px; padding: 0 .45rem; font-size: .7rem; font-weight: 800; line-height: 1.35; }
+
+.pote-destinos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .75rem; }
+.pote-destino { border: 1px solid var(--line); border-top: 5px solid var(--cor); border-radius: var(--radius); padding: .8rem .95rem; background: #fff; box-shadow: var(--shadow); }
+.pote-destino header { display: flex; align-items: center; gap: .5rem; }
+.pote-destino header i { width: .75rem; height: .75rem; border-radius: 4px; background: var(--cor); flex: none; }
+.pote-destino h3 { margin: 0; font-size: .9rem; flex: 1; }
+.pote-destino header b { font-size: 1.05rem; }
+.pote-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .65rem; }
+.pote-numeros small { display: block; color: var(--muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.pote-numeros strong { font-size: 1.02rem; font-weight: 800; white-space: nowrap; }
+
+.pote-legenda { display: flex; flex-wrap: wrap; gap: .35rem .9rem; font-size: .8rem; color: var(--muted); margin-bottom: .75rem; }
+.pote-legenda i { display: inline-block; width: .65rem; height: .65rem; border-radius: 3px; margin-right: .3rem; }
+.pote-grafico { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; }
+.pote-coluna { text-decoration: none; text-align: center; color: var(--muted); font-size: .76rem; }
+.pote-area { height: 220px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); margin-bottom: .3rem; }
+.pote-pilha { width: min(70%, 44px); min-height: 14px; display: flex; flex-direction: column; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.pote-pilha > div { flex-basis: 0; min-height: 0; }
+.pote-coluna:hover .pote-area, .pote-coluna.on .pote-area { background: var(--bg-soft); }
+.pote-coluna.on { color: var(--text); font-weight: 800; }
+.pote-tabela td, .pote-tabela th { text-align: right; font-variant-numeric: tabular-nums; }
+.pote-tabela td:first-child, .pote-tabela th:first-child { text-align: left; }
+.pote-tabela tr.on td { background: var(--accent-soft); }
+
+@media (max-width: 960px) {
+  .pote-meses { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pote-hero { grid-template-columns: 1fr; }
+  .pote-grafico { gap: .2rem; }
+  .pote-coluna { font-size: .66rem; }
+}
+.pote-page { grid-template-columns: minmax(0, 1fr); }
+.pote-page .card { min-width: 0; }
+.pote-tabela thead th { white-space: normal; vertical-align: bottom; }
+.pote-page .fin-kpi-value { white-space: normal; }

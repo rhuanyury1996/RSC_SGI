@@ -7,6 +7,7 @@ app_name = "financeiro"
 urlpatterns = [
     path("", views.dashboard, name="painel"),
     path("filtro/entidade/", views.set_entity_filter, name="filtro_entidade"),
+    path("pote/", views.pote, name="pote"),
     path("lancamentos/", views.transaction_list, name="lancamentos"),
     path("lancamentos/exportar.xlsx", views.transaction_export_xlsx, name="exportar"),
     path("lancamentos/novo/", views.entry_hub, name="novo"),

@@ -19,6 +19,7 @@ from ledger.services import depreciation_as_of, expand_recurrence, project_entit
 
 from .acesso import somente_ceo
 from .forms import TransactionForm
+from .pote import POTES, distribuir, saldos_por_mes
 
 workspace_required = somente_ceo
 
@@ -458,6 +459,97 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         },
     )
 
+
+
+MESES_NOMES = (
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+)
+
+
+def _inteiro(valor, padrao: int, minimo: int, maximo: int) -> int:
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return padrao
+    return numero if minimo <= numero <= maximo else padrao
+
+
+@workspace_required
+def pote(request: HttpRequest) -> HttpResponse:
+    today = timezone.localdate()
+    ano = _inteiro(request.GET.get("ano"), today.year, 2000, 2100)
+    mes_padrao = today.month if ano == today.year else (12 if ano < today.year else 1)
+    mes = _inteiro(request.GET.get("mes"), mes_padrao, 1, 12)
+    com_pendentes = request.GET.get("base") == "pendentes"
+    saldos = saldos_por_mes(_tx_qs(request), com_pendentes)
+
+    meses = []
+    for m in range(1, 13):
+        saldo = saldos.get((ano, m), 0)
+        valores = distribuir(saldo)
+        meses.append(
+            {
+                "numero": m,
+                "nome": MESES_NOMES[m - 1],
+                "curto": MESES_NOMES[m - 1][:3],
+                "saldo": saldo,
+                "valores": valores,
+                "distribuido": sum(valores),
+                "tem_dados": (ano, m) in saldos,
+                "atual": (ano, m) == (today.year, today.month),
+            }
+        )
+    maior = max([x["distribuido"] for x in meses] + [1])
+    for x in meses:
+        x["altura"] = round(x["distribuido"] / maior * 100, 2)
+        x["fatias"] = [
+            {"rotulo": p[1], "pct": p[2], "cor": p[3], "cents": v}
+            for p, v in zip(POTES, x["valores"])
+        ]
+
+    # Acumulado: todo o histórico até o mês escolhido. Mês negativo não distribui.
+    ate_aqui = [s for chave, s in saldos.items() if chave <= (ano, mes)]
+    acumulado = [0] * len(POTES)
+    for saldo in ate_aqui:
+        acumulado = [a + v for a, v in zip(acumulado, distribuir(saldo))]
+    negativos = [s for s in ate_aqui if s < 0]
+
+    escolhido = meses[mes - 1]
+    potes = [
+        {
+            "rotulo": rotulo,
+            "pct": pct,
+            "cor": cor,
+            "mes": escolhido["valores"][i],
+            "acumulado": acumulado[i],
+        }
+        for i, (_chave, rotulo, pct, cor) in enumerate(POTES)
+    ]
+    totais_ano = [sum(x["valores"][i] for x in meses) for i in range(len(POTES))]
+
+    return render(
+        request,
+        "financeiro/pote.html",
+        {
+            "ano": ano,
+            "ano_anterior": ano - 1,
+            "ano_seguinte": ano + 1,
+            "mes": mes,
+            "escolhido": escolhido,
+            "meses": meses,
+            "potes": potes,
+            "acumulado_total": sum(acumulado),
+            "meses_negativos": len(negativos),
+            "total_negativo": sum(negativos),
+            "totais_ano": totais_ano,
+            "saldo_positivo_ano": sum(totais_ano),
+            "com_pendentes": com_pendentes,
+            "base": "pendentes" if com_pendentes else "realizado",
+            "entities": Entity.objects.for_workspace(request.workspace).filter(active=True),
+            "entity_filter": request.session.get("entity_filter", "all"),
+        },
+    )
 
 
 def _parse_iso_date(value: str | None) -> date | None:
