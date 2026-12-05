@@ -1,0 +1,4 @@
+<div class="fin-chips pote-modos">
+  <a class="fin-chip {% if modo_pote == 'acompanhamento' %}on{% endif %}" href="{% url 'financeiro:pote' %}">Acompanhamento</a>
+  <a class="fin-chip {% if modo_pote == 'simulador' %}on{% endif %}" href="{% url 'financeiro:pote_simulador' %}">Simulador</a>
+</div>

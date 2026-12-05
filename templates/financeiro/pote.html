@@ -3,26 +3,45 @@
 {% block title %}Pote · Financeiro · SGI RSC{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/financeiro.css' %}"><link rel="stylesheet" href="{% static 'css/pote.css' %}">{% endblock %}
 {% block breadcrumb %}Financeiro / Pote{% endblock %}
-{% block page_title %}Pote · {{ escolhido.nome }}/{{ ano }}{% endblock %}
+{% block page_title %}Pote · {% if escolhido %}{{ escolhido.nome }}/{{ ano }}{% else %}Todo o período{% endif %}{% endblock %}
 {% block content %}
 <div class="fin-page pote-page">
   {% include "financeiro/_topo.html" with aba="pote" %}
+  {% include "financeiro/_pote_modos.html" with modo_pote="acompanhamento" %}
 
   <div class="fin-actions pote-barra">
     <div class="fin-chips">
-      <a class="fin-chip" href="?ano={{ ano_anterior }}&base={{ base }}" aria-label="Ano anterior">‹</a>
+      <a class="fin-chip" href="?ano={{ ano_anterior }}" aria-label="Ano anterior">‹</a>
       <strong>{{ ano }}</strong>
-      <a class="fin-chip" href="?ano={{ ano_seguinte }}&base={{ base }}" aria-label="Próximo ano">›</a>
+      <a class="fin-chip" href="?ano={{ ano_seguinte }}" aria-label="Próximo ano">›</a>
     </div>
     <div class="fin-chips">
-      <a class="fin-chip {% if not com_pendentes %}on{% endif %}" href="?ano={{ ano }}&mes={{ mes }}">Realizado</a>
-      <a class="fin-chip {% if com_pendentes %}on{% endif %}" href="?ano={{ ano }}&mes={{ mes }}&base=pendentes">Com pendentes</a>
+      <a class="fin-chip {% if not mes %}on{% endif %}" href="?ano={{ ano }}">Todo o período</a>
     </div>
   </div>
 
+  <details class="card pote-config">
+    <summary>Alterar percentuais{% if not percentuais_padrao %} <span class="fin-small">(personalizados)</span>{% endif %}</summary>
+    <form method="post" action="{% url 'financeiro:pote_percentuais' %}" data-pote-pct>
+      {% csrf_token %}
+      <div class="pote-pcts">
+        {% for p in potes %}
+        <label style="--cor: {{ p.cor }}">{{ p.rotulo }} (%)<input type="text" inputmode="decimal" name="p_{{ p.chave }}" value="{{ p.pct }}" required></label>
+        {% endfor %}
+      </div>
+      <p class="pote-soma" aria-live="polite"></p>
+      <div class="pote-form-acoes">
+        <button type="submit" class="btn">Salvar percentuais</button>
+        <button type="submit" class="fin-chip" name="restaurar" value="1" formnovalidate>Restaurar padrão</button>
+      </div>
+      <p class="fin-small">Vale para todos os meses, inclusive os anteriores, e para todas as entidades.</p>
+    </form>
+  </details>
+  {% include "financeiro/_pote_soma.html" %}
+
   <nav class="pote-meses" aria-label="Escolha o mês">
     {% for m in meses %}
-    <a class="pote-mes {% if m.numero == mes %}on{% endif %}" href="?ano={{ ano }}&mes={{ m.numero }}&base={{ base }}">
+    <a class="pote-mes {% if m.numero == mes %}on{% endif %}" href="?ano={{ ano }}&mes={{ m.numero }}">
       <span>{{ m.curto }}</span>
       <small class="{% if m.saldo < 0 %}fin-neg{% endif %}">{% if m.tem_dados %}{{ m.saldo|money }}{% else %}—{% endif %}</small>
     </a>
@@ -31,17 +50,17 @@
 
   <section class="card pote-hero">
     <div class="pote-jarro-area">
-      <div class="fin-kpi-label">Saldo de {{ escolhido.nome }}{% if escolhido.atual %} (em andamento){% endif %}</div>
-      <div class="pote-saldo {% if escolhido.saldo < 0 %}fin-neg{% endif %}">{{ escolhido.saldo|money }}</div>
+      <div class="fin-kpi-label">{% if escolhido %}Saldo de {{ escolhido.nome }}{% if escolhido.atual %} (mês atual){% endif %}{% else %}Saldo de todo o período{% endif %}</div>
+      <div class="pote-saldo {% if saldo_destaque < 0 %}fin-neg{% endif %}">{{ saldo_destaque|money }}</div>
       <div class="pote-jarro" role="img" aria-label="Pote dividido em {% for p in potes %}{{ p.rotulo }} {{ p.pct }}%{% if not forloop.last %}, {% endif %}{% endfor %}">
         <div class="pote-tampa"></div>
-        <div class="pote-vidro {% if escolhido.saldo <= 0 %}vazio{% endif %}">
-          {% if escolhido.saldo > 0 %}
-            {% for p in potes %}
-            <div class="pote-camada" style="flex-grow: {{ p.pct }}; background: {{ p.cor }}" title="{{ p.rotulo }} ({{ p.pct }}%): {{ p.mes|money }}"><span>{{ p.pct }}%</span></div>
-            {% endfor %}
+        <div class="pote-vidro {% if saldo_destaque <= 0 %}vazio{% endif %}">
+          {% if saldo_destaque > 0 %}
+            {% for p in potes %}{% if p.bps %}
+            <div class="pote-camada" style="flex-grow: {{ p.peso }}; background: {{ p.cor }}" title="{{ p.rotulo }} ({{ p.pct }}%): {% if escolhido %}{{ p.mes|money }}{% else %}{{ p.total|money }}{% endif %}">{% if p.bps >= 400 %}<span>{{ p.pct }}%</span>{% endif %}</div>
+            {% endif %}{% endfor %}
           {% else %}
-            <p>Sem saldo positivo para distribuir neste mês.</p>
+            <p>Sem saldo positivo para distribuir.</p>
           {% endif %}
         </div>
       </div>
@@ -52,8 +71,13 @@
       <article class="pote-destino" style="--cor: {{ p.cor }}">
         <header><i></i><h3>{{ p.rotulo }}</h3><b>{{ p.pct }}%</b></header>
         <div class="pote-numeros">
-          <div><small>No mês</small><strong>{{ p.mes|money }}</strong></div>
+          {% if escolhido %}
+          <div><small>No mês</small><strong class="{% if p.mes < 0 %}fin-neg{% endif %}">{{ p.mes|money }}</strong></div>
           <div><small>Acumulado</small><strong>{{ p.acumulado|money }}</strong></div>
+          {% else %}
+          <div><small>No pote</small><strong>{{ p.total|money }}</strong></div>
+          <div><small>Até {{ acumulado_ate }}</small><strong>{{ p.acumulado|money }}</strong></div>
+          {% endif %}
         </div>
       </article>
       {% endfor %}
@@ -61,10 +85,9 @@
   </section>
 
   <div class="fin-kpis">
-    <div class="fin-kpi"><div class="fin-kpi-label">Distribuído no mês</div><div class="fin-kpi-value">{{ escolhido.distribuido|money }}</div></div>
-    <div class="fin-kpi"><div class="fin-kpi-label">Distribuído em {{ ano }}</div><div class="fin-kpi-value">{{ saldo_positivo_ano|money }}</div></div>
-    <div class="fin-kpi"><div class="fin-kpi-label">Acumulado até {{ escolhido.curto }}/{{ ano }}</div><div class="fin-kpi-value fin-pos">{{ acumulado_total|money }}</div><div class="fin-kpi-sub">todo o histórico</div></div>
-    <div class="fin-kpi"><div class="fin-kpi-label">Meses negativos</div><div class="fin-kpi-value {% if meses_negativos %}fin-neg{% endif %}">{{ total_negativo|money }}</div><div class="fin-kpi-sub">{{ meses_negativos }} {{ meses_negativos|pluralize:"mês,meses" }} · não descontado dos potes</div></div>
+    <div class="fin-kpi"><div class="fin-kpi-label">Saldo de todo o período</div><div class="fin-kpi-value {% if saldo_total < 0 %}fin-neg{% else %}fin-pos{% endif %}">{{ saldo_total|money }}</div><div class="fin-kpi-sub">igual ao saldo de Lançamentos</div></div>
+    <div class="fin-kpi"><div class="fin-kpi-label">Saldo de {{ ano }}</div><div class="fin-kpi-value {% if saldo_ano < 0 %}fin-neg{% endif %}">{{ saldo_ano|money }}</div></div>
+    <div class="fin-kpi"><div class="fin-kpi-label">Acumulado até {{ acumulado_ate }}</div><div class="fin-kpi-value {% if saldo_acumulado < 0 %}fin-neg{% endif %}">{{ saldo_acumulado|money }}</div><div class="fin-kpi-sub">desde o primeiro lançamento</div></div>
   </div>
 
   <section class="card">
@@ -72,11 +95,11 @@
     <div class="pote-legenda">{% for p in potes %}<span><i style="background: {{ p.cor }}"></i>{{ p.rotulo }}</span>{% endfor %}</div>
     <div class="pote-grafico">
       {% for m in meses %}
-      <a class="pote-coluna {% if m.numero == mes %}on{% endif %}" href="?ano={{ ano }}&mes={{ m.numero }}&base={{ base }}">
+      <a class="pote-coluna {% if m.numero == mes %}on{% endif %}" href="?ano={{ ano }}&mes={{ m.numero }}">
         <div class="pote-area">
-          {% if m.distribuido %}
+          {% if m.saldo > 0 %}
           <div class="pote-pilha" style="height: {{ m.altura|stringformat:'s' }}%">
-            {% for f in m.fatias %}<div style="flex-grow: {{ f.pct }}; background: {{ f.cor }}" title="{{ m.nome }} · {{ f.rotulo }}: {{ f.cents|money }}"></div>{% endfor %}
+            {% for f in m.fatias %}{% if f.bps %}<div style="flex-grow: {{ f.peso }}; background: {{ f.cor }}" title="{{ m.nome }} · {{ f.rotulo }}: {{ f.cents|money }}"></div>{% endif %}{% endfor %}
           </div>
           {% endif %}
         </div>
@@ -94,24 +117,23 @@
         <tbody>
           {% for m in meses %}
           <tr {% if m.numero == mes %}class="on"{% endif %}>
-            <td><a href="?ano={{ ano }}&mes={{ m.numero }}&base={{ base }}">{{ m.nome }}</a></td>
+            <td><a href="?ano={{ ano }}&mes={{ m.numero }}">{{ m.nome }}</a></td>
             <td class="{% if m.saldo < 0 %}fin-neg{% endif %}">{% if m.tem_dados %}{{ m.saldo|money }}{% else %}—{% endif %}</td>
-            {% for v in m.valores %}<td>{% if v %}{{ v|money }}{% else %}—{% endif %}</td>{% endfor %}
+            {% for v in m.valores %}<td class="{% if v < 0 %}fin-neg{% endif %}">{% if v %}{{ v|money }}{% else %}—{% endif %}</td>{% endfor %}
           </tr>
           {% endfor %}
         </tbody>
         <tfoot>
-          <tr><th>Total {{ ano }}</th><th>—</th>{% for v in totais_ano %}<th>{{ v|money }}</th>{% endfor %}</tr>
-          <tr><th>Acumulado até {{ escolhido.curto }}/{{ ano }}</th><th>—</th>{% for p in potes %}<th>{{ p.acumulado|money }}</th>{% endfor %}</tr>
+          <tr><th>Total {{ ano }}</th><th>{{ saldo_ano|money }}</th>{% for v in totais_ano %}<th>{{ v|money }}</th>{% endfor %}</tr>
+          <tr><th>Acumulado até {{ acumulado_ate }}</th><th>{{ saldo_acumulado|money }}</th>{% for p in potes %}<th>{{ p.acumulado|money }}</th>{% endfor %}</tr>
         </tfoot>
       </table>
     </div>
   </section>
 
   <p class="fin-small">
-    {% if com_pendentes %}Com pendentes: lançamentos pagos e pendentes, pelo mês de vencimento, sem vendas e compras projetadas.
-    {% else %}Realizado: apenas lançamentos pagos, pelo mês de pagamento.{% endif %}
-    Transferências não entram no saldo. Só meses com saldo positivo são distribuídos.
+    Saldo = receitas menos todas as saídas, pagas ou pendentes, pelo mês de vencimento. Vendas projetadas não entram.
+    Mês negativo desconta dos potes na mesma proporção; o pote só tem valor quando o saldo somado é positivo.
   </p>
 </div>
 {% endblock %}

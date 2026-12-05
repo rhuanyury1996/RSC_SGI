@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
 from django.contrib import messages
@@ -19,7 +20,24 @@ from ledger.services import depreciation_as_of, expand_recurrence, project_entit
 
 from .acesso import somente_ceo
 from .forms import TransactionForm
-from .pote import POTES, distribuir, saldos_por_mes
+from .pote import (
+    PADRAO_BPS,
+    descrever,
+    distribuir,
+    percentuais_salvos,
+    repartir,
+    saldos_por_mes,
+    salvar_percentuais,
+)
+from .simulador import (
+    REAJUSTE_MENSAL,
+    REAJUSTE_UNICO,
+    custo_fixo_sugerido,
+    ler_numero,
+    ler_percentuais,
+    recorrencias_ativas,
+    simular,
+)
 
 workspace_required = somente_ceo
 
@@ -479,54 +497,51 @@ def _inteiro(valor, padrao: int, minimo: int, maximo: int) -> int:
 def pote(request: HttpRequest) -> HttpResponse:
     today = timezone.localdate()
     ano = _inteiro(request.GET.get("ano"), today.year, 2000, 2100)
-    mes_padrao = today.month if ano == today.year else (12 if ano < today.year else 1)
-    mes = _inteiro(request.GET.get("mes"), mes_padrao, 1, 12)
-    com_pendentes = request.GET.get("base") == "pendentes"
-    saldos = saldos_por_mes(_tx_qs(request), com_pendentes)
+    mes = _inteiro(request.GET.get("mes"), 0, 1, 12)  # 0 = todo o período
+    saldos = saldos_por_mes(_tx_qs(request))
+    bps = percentuais_salvos(request.workspace)
+    destinos = descrever(bps)
 
     meses = []
     for m in range(1, 13):
         saldo = saldos.get((ano, m), 0)
-        valores = distribuir(saldo)
         meses.append(
             {
                 "numero": m,
                 "nome": MESES_NOMES[m - 1],
                 "curto": MESES_NOMES[m - 1][:3],
                 "saldo": saldo,
-                "valores": valores,
-                "distribuido": sum(valores),
+                "valores": repartir(saldo, bps),
                 "tem_dados": (ano, m) in saldos,
                 "atual": (ano, m) == (today.year, today.month),
             }
         )
-    maior = max([x["distribuido"] for x in meses] + [1])
+    maior = max([x["saldo"] for x in meses] + [1])
     for x in meses:
-        x["altura"] = round(x["distribuido"] / maior * 100, 2)
+        x["altura"] = round(max(x["saldo"], 0) / maior * 100, 2)
         x["fatias"] = [
-            {"rotulo": p[1], "pct": p[2], "cor": p[3], "cents": v}
-            for p, v in zip(POTES, x["valores"])
+            {**d, "cents": v} for d, v in zip(destinos, x["valores"])
         ]
 
-    # Acumulado: todo o histórico até o mês escolhido. Mês negativo não distribui.
-    ate_aqui = [s for chave, s in saldos.items() if chave <= (ano, mes)]
-    acumulado = [0] * len(POTES)
-    for saldo in ate_aqui:
-        acumulado = [a + v for a, v in zip(acumulado, distribuir(saldo))]
-    negativos = [s for s in ate_aqui if s < 0]
+    # O pote guarda o saldo líquido: meses negativos descontam dos anteriores.
+    saldo_total = sum(saldos.values())
+    saldo_ano = sum(x["saldo"] for x in meses)
+    limite = (ano, mes or 12)
+    saldo_acumulado = sum(s for chave, s in saldos.items() if chave <= limite)
+    total = distribuir(saldo_total, bps)
+    acumulado = distribuir(saldo_acumulado, bps)
+    escolhido = meses[mes - 1] if mes else None
+    saldo_destaque = escolhido["saldo"] if escolhido else saldo_total
 
-    escolhido = meses[mes - 1]
     potes = [
         {
-            "rotulo": rotulo,
-            "pct": pct,
-            "cor": cor,
-            "mes": escolhido["valores"][i],
+            **d,
+            "mes": escolhido["valores"][i] if escolhido else 0,
             "acumulado": acumulado[i],
+            "total": total[i],
         }
-        for i, (_chave, rotulo, pct, cor) in enumerate(POTES)
+        for i, d in enumerate(destinos)
     ]
-    totais_ano = [sum(x["valores"][i] for x in meses) for i in range(len(POTES))]
 
     return render(
         request,
@@ -539,13 +554,130 @@ def pote(request: HttpRequest) -> HttpResponse:
             "escolhido": escolhido,
             "meses": meses,
             "potes": potes,
-            "acumulado_total": sum(acumulado),
-            "meses_negativos": len(negativos),
-            "total_negativo": sum(negativos),
-            "totais_ano": totais_ano,
-            "saldo_positivo_ano": sum(totais_ano),
-            "com_pendentes": com_pendentes,
-            "base": "pendentes" if com_pendentes else "realizado",
+            "saldo_destaque": saldo_destaque,
+            "saldo_total": saldo_total,
+            "saldo_ano": saldo_ano,
+            "saldo_acumulado": saldo_acumulado,
+            "totais_ano": distribuir(saldo_ano, bps),
+            "percentuais_padrao": bps == PADRAO_BPS,
+            "acumulado_ate": f"{MESES_NOMES[limite[1] - 1][:3]}/{ano}",
+            "entities": Entity.objects.for_workspace(request.workspace).filter(active=True),
+            "entity_filter": request.session.get("entity_filter", "all"),
+        },
+    )
+
+
+@workspace_required
+@require_POST
+def pote_percentuais(request: HttpRequest) -> HttpResponse:
+    if request.POST.get("restaurar"):
+        salvar_percentuais(request.workspace, PADRAO_BPS)
+        messages.success(request, "Percentuais padrão restaurados.")
+    else:
+        bps, erro = ler_percentuais(request.POST)
+        if erro:
+            messages.error(request, erro)
+        else:
+            salvar_percentuais(request.workspace, bps)
+            messages.success(request, "Percentuais do Pote salvos.")
+    return _voltar(request, "financeiro:pote")
+
+
+@workspace_required
+def pote_simulador(request: HttpRequest) -> HttpResponse:
+    today = timezone.localdate()
+    entity_ids = _entity_filter_ids(request)
+    sugerido, referencia = custo_fixo_sugerido(
+        _tx_qs(request), recorrencias_ativas(request.workspace, entity_ids), today
+    )
+    empresas = Entity.objects.for_workspace(request.workspace).filter(
+        kind=Entity.Kind.COMPANY, active=True
+    )
+    if entity_ids:
+        empresas = empresas.filter(id__in=entity_ids)
+    empresa = empresas.first()
+    imposto_padrao = Decimal(empresa.effective_tax_rate_bps if empresa else 1700) / 100
+
+    erros = []
+
+    def campo(nome, rotulo, padrao: Decimal | None, minimo=0, maximo=None):
+        texto = (request.GET.get(nome) or "").strip()
+        if not texto:
+            return padrao
+        numero = ler_numero(texto)
+        if numero is None or numero < minimo or (maximo is not None and numero > maximo):
+            erros.append(f"Valor inválido em {rotulo}.")
+            return padrao
+        return numero
+
+    faturamento = campo("faturamento", "faturamento anual", None)
+    fixo = campo("fixo", "custo fixo mensal", Decimal(sugerido) / 100)
+    reajuste = campo("reajuste", "aumento dos custos fixos", Decimal(0), -100, 500)
+    imposto = campo("imposto", "impostos", imposto_padrao, 0, 100)
+    variavel = campo("variavel", "outros custos no ano", Decimal(0))
+    mes_inicio = _inteiro(request.GET.get("inicio"), today.month, 1, 12)
+    modo = REAJUSTE_MENSAL if request.GET.get("modo") == REAJUSTE_MENSAL else REAJUSTE_UNICO
+
+    bps = percentuais_salvos(request.workspace)
+    if any(chave.startswith("p_") for chave in request.GET):
+        informados, erro = ler_percentuais(request.GET)
+        if erro:
+            erros.append(erro)
+        else:
+            bps = informados
+    campos_pct = descrever(bps)
+    for item in campos_pct:
+        item["valor"] = request.GET.get(f"p_{item['chave']}", item["pct"])
+
+    resultado = None
+    potes = []
+    if faturamento is not None and not erros:
+        resultado = simular(
+            faturamento_cents=int(round(faturamento * 100)),
+            fixo_mensal_cents=int(round(fixo * 100)),
+            reajuste_pct=reajuste,
+            mes_inicio=mes_inicio,
+            modo=modo,
+            imposto_pct=imposto,
+            variavel_anual_cents=int(round(variavel * 100)),
+            bps=bps,
+        )
+        for mes_sim in resultado["meses"]:
+            mes_sim["nome"] = MESES_NOMES[mes_sim["numero"] - 1]
+        potes = [
+            {
+                **d,
+                "ano": resultado["totais"]["potes"][i],
+                "media": round(resultado["totais"]["potes"][i] / 12),
+            }
+            for i, d in enumerate(descrever(bps))
+        ]
+
+    def texto(valor: Decimal | None) -> str:
+        if valor is None:
+            return ""
+        return f"{valor:,.2f}".translate(str.maketrans(",.", ".,"))
+
+    return render(
+        request,
+        "financeiro/pote_simulador.html",
+        {
+            "erros": erros,
+            "resultado": resultado,
+            "potes": potes,
+            "campos_pct": campos_pct,
+            "form": {
+                "faturamento": request.GET.get("faturamento", ""),
+                "fixo": request.GET.get("fixo") or texto(fixo),
+                "reajuste": request.GET.get("reajuste", "0"),
+                "imposto": request.GET.get("imposto") or texto(imposto),
+                "variavel": request.GET.get("variavel", ""),
+                "inicio": mes_inicio,
+                "modo": modo,
+            },
+            "meses_opcoes": list(enumerate(MESES_NOMES, start=1)),
+            "sugerido": sugerido,
+            "referencia": f"{MESES_NOMES[referencia.month - 1]}/{referencia.year}" if referencia else "",
             "entities": Entity.objects.for_workspace(request.workspace).filter(active=True),
             "entity_filter": request.session.get("entity_filter", "all"),
         },

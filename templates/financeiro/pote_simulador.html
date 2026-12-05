@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static financeiro_tags %}
+{% block title %}Simulador do Pote · Financeiro · SGI RSC{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/financeiro.css' %}"><link rel="stylesheet" href="{% static 'css/pote.css' %}">{% endblock %}
+{% block breadcrumb %}Financeiro / Pote / Simulador{% endblock %}
+{% block page_title %}Simulador do Pote{% endblock %}
+{% block content %}
+<div class="fin-page pote-page">
+  {% include "financeiro/_topo.html" with aba="pote" %}
+  {% include "financeiro/_pote_modos.html" with modo_pote="simulador" %}
+
+  {% for e in erros %}<div class="fin-alert">{{ e }}</div>{% endfor %}
+
+  <form method="get" class="card pote-form">
+    <label>Faturamento anual (R$)
+      <input type="text" name="faturamento" inputmode="decimal" required placeholder="1.200.000,00" value="{{ form.faturamento }}">
+    </label>
+    <label>Custo fixo mensal atual (R$)
+      <input type="text" name="fixo" inputmode="decimal" value="{{ form.fixo }}">
+      <small>{% if referencia %}No sistema em {{ referencia }}: {{ sugerido|money }} (despesas fixas + salários){% else %}Sem custo fixo recente no sistema: informe o valor{% endif %}</small>
+    </label>
+    <label>Aumento dos custos fixos (%)
+      <input type="text" name="reajuste" inputmode="decimal" value="{{ form.reajuste }}">
+    </label>
+    <label>A partir de (vai até dezembro)
+      <select name="inicio">{% for n, nome in meses_opcoes %}<option value="{{ n }}" {% if n == form.inicio %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
+    </label>
+    <label>Como aplicar o aumento
+      <select name="modo">
+        <option value="unico" {% if form.modo == 'unico' %}selected{% endif %}>Uma vez, mantido até dezembro</option>
+        <option value="mensal" {% if form.modo == 'mensal' %}selected{% endif %}>A cada mês, acumulando</option>
+      </select>
+    </label>
+    <label>Impostos sobre o faturamento (%)
+      <input type="text" name="imposto" inputmode="decimal" value="{{ form.imposto }}">
+    </label>
+    <label>Outros custos no ano (R$)
+      <input type="text" name="variavel" inputmode="decimal" placeholder="0,00" value="{{ form.variavel }}">
+      <small>Variáveis, viagens, terceiros etc.</small>
+    </label>
+    <fieldset class="pote-pcts-sim" data-pote-pct>
+      <legend>Percentuais dos potes (só nesta simulação)</legend>
+      <div class="pote-pcts">
+        {% for p in campos_pct %}
+        <label style="--cor: {{ p.cor }}">{{ p.rotulo }} (%)<input type="text" inputmode="decimal" name="p_{{ p.chave }}" value="{{ p.valor }}" required></label>
+        {% endfor %}
+      </div>
+      <p class="pote-soma" aria-live="polite"></p>
+    </fieldset>
+    <div class="pote-form-acoes">
+      <button type="submit" class="btn">Simular</button>
+      <a href="{% url 'financeiro:pote_simulador' %}">Limpar</a>
+    </div>
+  </form>
+
+  {% if resultado %}
+  {% with t=resultado.totais %}
+  <div class="fin-kpis">
+    <div class="fin-kpi"><div class="fin-kpi-label">Faturamento anual</div><div class="fin-kpi-value">{{ t.receita|money }}</div></div>
+    <div class="fin-kpi"><div class="fin-kpi-label">Custo fixo anual</div><div class="fin-kpi-value">{{ t.fixo|money }}</div><div class="fin-kpi-sub">sem aumento {{ t.fixo_sem_reajuste|money }} · efeito {{ t.efeito_reajuste|money }}</div></div>
+    <div class="fin-kpi"><div class="fin-kpi-label">Custo anual total</div><div class="fin-kpi-value fin-neg">{{ t.custo|money }}</div><div class="fin-kpi-sub">impostos {{ t.imposto|money }} · outros {{ t.variavel|money }}</div></div>
+    <div class="fin-kpi"><div class="fin-kpi-label">Saldo do ano</div><div class="fin-kpi-value {% if t.saldo >= 0 %}fin-pos{% else %}fin-neg{% endif %}">{{ t.saldo|money }}</div><div class="fin-kpi-sub">distribuído nos potes {{ t.distribuido|money }}</div></div>
+  </div>
+
+  <section class="card pote-hero">
+    <div class="pote-jarro-area">
+      <div class="fin-kpi-label">Distribuído no ano (simulado)</div>
+      <div class="pote-saldo">{{ t.distribuido|money }}</div>
+      <div class="pote-jarro">
+        <div class="pote-tampa"></div>
+        <div class="pote-vidro {% if not t.distribuido %}vazio{% endif %}">
+          {% if t.distribuido %}
+            {% for p in potes %}{% if p.bps %}<div class="pote-camada" style="flex-grow: {{ p.peso }}; background: {{ p.cor }}" title="{{ p.rotulo }}: {{ p.ano|money }}">{% if p.bps >= 400 %}<span>{{ p.pct }}%</span>{% endif %}</div>{% endif %}{% endfor %}
+          {% else %}<p>Sem saldo positivo no ano nesta simulação.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="pote-destinos">
+      {% for p in potes %}
+      <article class="pote-destino" style="--cor: {{ p.cor }}">
+        <header><i></i><h3>{{ p.rotulo }}</h3><b>{{ p.pct }}%</b></header>
+        <div class="pote-numeros">
+          <div><small>No ano</small><strong>{{ p.ano|money }}</strong></div>
+          <div><small>Média mensal</small><strong>{{ p.media|money }}</strong></div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="fin-card-head"><h2>Projeção mês a mês</h2></div>
+    <div class="fin-table-wrap">
+      <table class="fin-table pote-tabela">
+        <thead><tr><th>Mês</th><th>Faturamento</th><th>Custo fixo</th><th>Impostos</th><th>Outros</th><th>Saldo</th>{% for p in potes %}<th>{{ p.rotulo }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for m in resultado.meses %}
+          <tr>
+            <td>{{ m.nome }}</td><td>{{ m.receita|money }}</td>
+            <td {% if m.reajustado %}class="pote-reaj" title="Com aumento"{% endif %}>{{ m.fixo|money }}{% if m.reajustado %} *{% endif %}</td>
+            <td>{{ m.imposto|money }}</td><td>{{ m.variavel|money }}</td>
+            <td class="{% if m.saldo < 0 %}fin-neg{% endif %}">{{ m.saldo|money }}</td>
+            {% for v in m.valores %}<td class="{% if v < 0 %}fin-neg{% endif %}">{% if v %}{{ v|money }}{% else %}—{% endif %}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th>Ano</th><th>{{ t.receita|money }}</th><th>{{ t.fixo|money }}</th><th>{{ t.imposto|money }}</th><th>{{ t.variavel|money }}</th><th>{{ t.saldo|money }}</th>{% for v in t.potes %}<th>{{ v|money }}</th>{% endfor %}</tr></tfoot>
+      </table>
+    </div>
+  </section>
+  {% endwith %}
+  <p class="fin-small">* mês com aumento no custo fixo. Faturamento e outros custos divididos igualmente em 12 meses. Mês negativo desconta dos potes na mesma proporção. A simulação não grava nem altera lançamentos.</p>
+  {% else %}
+  <p class="muted">Informe o faturamento anual e clique em Simular.</p>
+  {% endif %}
+  {% include "financeiro/_pote_soma.html" %}
+</div>
+{% endblock %}

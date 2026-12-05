@@ -1,0 +1,15 @@
+<script>
+  document.querySelectorAll("[data-pote-pct]").forEach(function (area) {
+    var campos = area.querySelectorAll('input[name^="p_"]');
+    var aviso = area.querySelector(".pote-soma");
+    function somar() {
+      var total = 0;
+      campos.forEach(function (c) { total += Math.round(parseFloat(c.value.replace(",", ".") || "0") * 100); });
+      var ok = total === 10000;
+      aviso.textContent = isNaN(total) ? "Há um percentual inválido." : "Soma: " + String(total / 100).replace(".", ",") + "%" + (ok ? "" : " (precisa ser 100%)");
+      aviso.classList.toggle("fin-neg", !ok);
+    }
+    campos.forEach(function (c) { c.addEventListener("input", somar); });
+    somar();
+  });
+</script>

@@ -680,3 +680,17 @@ class TimeEntry(WorkspaceModel):
         hours, rem = divmod(secs, 3600)
         minutes, _ = divmod(rem, 60)
         return f"{hours:02d}:{minutes:02d}"
+
+
+class PoteConfig(WorkspaceModel):
+    """Percentuais do Pote definidos pelo usuário, em centésimos de % (1500 = 15%)."""
+
+    percentuais = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Percentuais do Pote"
+        verbose_name_plural = "Percentuais do Pote"
+        constraints = [
+            models.UniqueConstraint(fields=["workspace"], name="uq_pote_config_workspace")
+        ]

@@ -54,3 +54,18 @@
 .pote-page .card { min-width: 0; }
 .pote-tabela thead th { white-space: normal; vertical-align: bottom; }
 .pote-page .fin-kpi-value { white-space: normal; }
+.pote-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .85rem 1rem; align-items: start; margin-bottom: 0; }
+.pote-form label { display: grid; gap: .3rem; margin: 0; font-weight: 700; font-size: .84rem; }
+.pote-form input, .pote-form select { width: 100%; }
+.pote-form small { color: var(--muted); font-weight: 500; font-size: .74rem; }
+.pote-form-acoes { display: flex; gap: .9rem; align-items: center; align-self: center; }
+.pote-tabela td.pote-reaj { color: var(--warn); font-weight: 700; }
+.pote-config { margin-bottom: 0; }
+.pote-config summary { cursor: pointer; font-weight: 750; }
+.pote-config form { margin-top: .85rem; }
+.pote-pcts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
+.pote-pcts label { display: grid; gap: .3rem; align-content: end; margin: 0; font-size: .8rem; font-weight: 700; border-left: 4px solid var(--cor); padding-left: .55rem; }
+.pote-pcts input { width: 100%; }
+.pote-pcts-sim { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .75rem .9rem; margin: 0; min-width: 0; }
+.pote-pcts-sim legend { font-weight: 750; font-size: .84rem; padding: 0 .3rem; }
+.pote-soma { font-weight: 750; font-size: .84rem; margin: .6rem 0; }
