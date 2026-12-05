@@ -9,6 +9,11 @@ from .models import AcessoModulo, Funcionario
 
 User = get_user_model()
 
+# Módulos restritos têm acesso fixo no código, por isso não aparecem no admin
+CAMPOS_ACESSO_ADMIN = tuple(
+    c for c in CAMPOS_ACESSO if c.removeprefix("acesso_") not in MODULOS_RESTRITOS
+)
+
 
 @admin.register(Funcionario)
 class FuncionarioAdmin(admin.ModelAdmin):
@@ -74,10 +79,10 @@ class FuncionarioAdmin(admin.ModelAdmin):
         (
             "Módulos que pode acessar",
             {
-                "fields": CAMPOS_ACESSO,
+                "fields": CAMPOS_ACESSO_ADMIN,
                 "description": (
                     "Sem acesso: some do menu e a URL é bloqueada. Só ver: abre, mas não salva nada. "
-                    "Financeiro vale até para superusuário: precisa ser liberado aqui."
+                    "O Financeiro é restrito e não é liberado por aqui."
                 ),
             },
         ),
@@ -169,14 +174,14 @@ class FuncionarioAdmin(admin.ModelAdmin):
 class AcessoModuloAdmin(admin.ModelAdmin):
     """Matriz: cada linha um funcionário, cada coluna um módulo. Edita direto na lista."""
 
-    list_display = ("nome_completo_col", "setor", "usuario") + CAMPOS_ACESSO
-    list_editable = CAMPOS_ACESSO
+    list_display = ("nome_completo_col", "setor", "usuario") + CAMPOS_ACESSO_ADMIN
+    list_editable = CAMPOS_ACESSO_ADMIN
     list_display_links = ("nome_completo_col",)
-    list_filter = ("setor", "cargo") + CAMPOS_ACESSO
+    list_filter = ("setor", "cargo") + CAMPOS_ACESSO_ADMIN
     search_fields = ("nome", "sobrenome", "usuario__username")
     list_per_page = 100
     actions = ["liberar_tudo", "bloquear_comercial"]
-    fields = ("nome", "sobrenome", "setor") + CAMPOS_ACESSO
+    fields = ("nome", "sobrenome", "setor") + CAMPOS_ACESSO_ADMIN
     readonly_fields = ("nome", "sobrenome", "setor")
 
     def get_queryset(self, request):
@@ -194,8 +199,7 @@ class AcessoModuloAdmin(admin.ModelAdmin):
 
     @admin.action(description="Liberar todos os módulos (ver e editar), exceto Financeiro")
     def liberar_tudo(self, request, queryset):
-        restritos = {f"acesso_{m}" for m in MODULOS_RESTRITOS}
-        n = queryset.update(**{c: "editar" for c in CAMPOS_ACESSO if c not in restritos})
+        n = queryset.update(**{c: "editar" for c in CAMPOS_ACESSO_ADMIN})
         self.message_user(request, f"{n} funcionário(s) com acesso total.")
 
     @admin.action(description="Tirar acesso ao Comercial e Orçamentos")

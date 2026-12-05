@@ -37,34 +37,23 @@ class AcessoFinanceiroTests(TestCase):
     def test_ceo_sempre_acessa(self):
         self.assertEqual(self._get(self.ceo).status_code, 200)
 
-    def test_financeiro_comeca_fechado(self):
-        _funcionario(self.user)
-        self.assertEqual(self._get(self.user).status_code, 404)
-        home = self._get(self.user, "/")
-        self.assertNotContains(home, 'title="Financeiro"')
-
-    def test_liberado_no_admin_acessa(self):
-        _funcionario(self.user, acesso_financeiro="editar")
+    def test_akalahary_acessa_sem_liberacao_no_admin(self):
         self.assertEqual(self._get(self.user).status_code, 200)
         self.assertEqual(self._get(self.user, "/financeiro/lancamentos/").status_code, 200)
+        _funcionario(self.user)
         self.assertContains(self._get(self.user, "/"), 'title="Financeiro"')
 
-    def test_so_ver_abre_mas_nao_grava(self):
-        _funcionario(self.user, acesso_financeiro="ver")
-        self.assertEqual(self._get(self.user).status_code, 200)
-        resp = self.client.post("/financeiro/filtro/entidade/", {"entity_filter": "all"})
-        self.assertEqual(resp.status_code, 302)
-        self.assertIsNone(self.client.session.get("entity_filter"))
+    def test_outro_usuario_nao_acessa_nem_com_liberacao_antiga(self):
+        outro = User.objects.create_user("outro", password="x")
+        _funcionario(outro, acesso_financeiro="editar")
+        self.assertEqual(self._get(outro).status_code, 404)
+        self.assertNotContains(self._get(outro, "/"), 'title="Financeiro"')
 
-    def test_superusuario_que_nao_e_ceo_precisa_ser_liberado(self):
+    def test_outro_superusuario_nao_acessa(self):
         admin = User.objects.create_superuser("outro.admin", password="x")
-        self.assertEqual(self._get(admin).status_code, 404)
         _funcionario(admin, acesso_financeiro="editar")
-        self.assertEqual(self._get(admin).status_code, 200)
-
-    def test_sem_funcionario_vinculado_nao_acessa(self):
-        self.assertEqual(niveis_do_usuario(self.user)["financeiro"], "nenhum")
-        self.assertEqual(self._get(self.user).status_code, 404)
+        self.assertEqual(self._get(admin).status_code, 404)
+        self.assertEqual(niveis_do_usuario(admin)["financeiro"], "nenhum")
 
     def test_espaco_continua_do_ceo(self):
         from workspaces.models import Membership, Workspace
@@ -88,11 +77,7 @@ class AcessoFinanceiroTests(TestCase):
         self.assertEqual(func.acesso_comercial, "editar")
         self.assertEqual(func.acesso_financeiro, "nenhum")
 
-    def test_matriz_do_admin_tem_coluna_financeiro(self):
-        self.assertIn("acesso_financeiro", AcessoModuloAdminCampos())
+    def test_matriz_do_admin_nao_tem_coluna_financeiro(self):
+        from django.contrib import admin
 
-
-def AcessoModuloAdminCampos():
-    from django.contrib import admin
-
-    return admin.site._registry[AcessoModulo].list_editable
+        self.assertNotIn("acesso_financeiro", admin.site._registry[AcessoModulo].list_editable)

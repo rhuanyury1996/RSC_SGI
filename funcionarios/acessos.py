@@ -2,7 +2,7 @@
 
 Cada funcionário tem um nível por módulo: editar, ver (só leitura) ou nenhum.
 Superusuário sempre tem acesso total, exceto nos módulos restritos (Financeiro):
-esses só abrem para o CEO ou para quem tiver o acesso liberado no admin.
+o Financeiro só abre para o CEO e para os usuários de FINANCEIRO_USUARIOS.
 """
 from django.contrib import messages
 from django.http import JsonResponse
@@ -26,10 +26,11 @@ MODULOS = (
 )
 CAMPOS_ACESSO = tuple(f"acesso_{chave}" for chave, _r, _p in MODULOS)
 METODOS_LEITURA = {"GET", "HEAD", "OPTIONS"}
-# Módulos restritos: começam fechados (padrão "nenhum") e não são liberados
-# automaticamente para superusuário nem para quem não tem funcionário vinculado.
-# O CEO sempre tem acesso total.
+# Módulos restritos: fechados para todos, inclusive superusuário, e não podem ser
+# liberados pelo admin. O CEO sempre tem acesso total.
 MODULOS_RESTRITOS = ("financeiro",)
+# Além do CEO, só estes logins acessam o Financeiro
+FINANCEIRO_USUARIOS = ("akalahary",)
 # Áreas só do CEO: para qualquer outro usuário elas não existem (404)
 PREFIXOS_SO_CEO = ("/pagamentos/",)
 
@@ -48,7 +49,7 @@ def niveis_do_usuario(user, funcionario=None) -> dict:
     """{modulo: nivel}.
 
     Módulos comuns: sem funcionário vinculado ou superusuário, tudo liberado.
-    Módulos restritos (Financeiro): só o CEO ou quem tiver acesso no cadastro.
+    Módulos restritos (Financeiro): só o CEO e os logins de FINANCEIRO_USUARIOS.
     """
     niveis = {chave: EDITAR for chave, _r, _p in MODULOS}
     for chave in MODULOS_RESTRITOS:
@@ -57,6 +58,8 @@ def niveis_do_usuario(user, funcionario=None) -> dict:
         return niveis
     if eh_ceo(user):
         return {chave: EDITAR for chave, _r, _p in MODULOS}
+    if user.is_active and (user.username or "").lower() in FINANCEIRO_USUARIOS:
+        niveis["financeiro"] = EDITAR
     if funcionario is None:
         from .models import Funcionario
 
@@ -64,11 +67,9 @@ def niveis_do_usuario(user, funcionario=None) -> dict:
     if funcionario is None:
         return niveis
     for chave, _r, _p in MODULOS:
-        restrito = chave in MODULOS_RESTRITOS
-        if user.is_superuser and not restrito:
+        if user.is_superuser or chave in MODULOS_RESTRITOS:
             continue
-        padrao = NENHUM if restrito else EDITAR
-        niveis[chave] = getattr(funcionario, f"acesso_{chave}", padrao) or padrao
+        niveis[chave] = getattr(funcionario, f"acesso_{chave}", EDITAR) or EDITAR
     return niveis
 
 

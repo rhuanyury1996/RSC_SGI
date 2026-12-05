@@ -1,5 +1,5 @@
-"""Financeiro: o CEO (rfloriano) sempre acessa; os demais só com acesso liberado
-no admin (Acessos aos módulos > Financeiro). Sem acesso, a área nem existe (404)."""
+"""Financeiro: só o CEO (rfloriano) e akalahary acessam (ver FINANCEIRO_USUARIOS em
+funcionarios/acessos.py). Para os demais, a área nem existe (404)."""
 import os
 from functools import wraps
 
@@ -42,7 +42,7 @@ def espaco_do_ceo(user):
 
 
 def somente_ceo(view):
-    """Libera o CEO e quem tem acesso ao Financeiro. "Só ver" é barrado no middleware."""
+    """Libera só quem tem acesso ao Financeiro."""
 
     @login_required
     @wraps(view)
