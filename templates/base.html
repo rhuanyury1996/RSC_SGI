@@ -275,9 +275,13 @@
               <span class="nav-funil-caret" aria-hidden="true"></span>
             </summary>
             <div class="nav-group-body">
-              <a class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':7' == 'tecnico' %}active{% endif %}" href="{% url 'tecnico' %}" title="Classificação de áreas">
+              <a class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':7' == 'tecnico' and request.resolver_match.url_name|slice:':14' != 'tecnico_fontes' %}active{% endif %}" href="{% url 'tecnico' %}" title="Classificação de áreas">
                 <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".8"/></svg>
                 <span class="nav-text">Classificação de áreas</span>
+              </a>
+              <a class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':14' == 'tecnico_fontes' %}active{% endif %}" href="{% url 'tecnico_fontes' %}" title="Marcador de fontes">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+                <span class="nav-text">Marcador de fontes</span>
               </a>
             </div>
           </details>{% endif %}

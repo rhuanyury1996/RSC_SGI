@@ -55,6 +55,44 @@ A escolha é gravada no estado do estudo (`estado.cores`) e vale para quem abrir
 3. Histórico de revisões do estudo (um snapshot do `estado` por revisão emitida).
 4. Novos cálculos: SLAB (gás denso), evaporação de poça (inclusive de mistura) e esvaziamento transiente do vaso.
 
+## Marcador de fontes (fotos de visita técnica)
+
+Segundo módulo do Setor Técnico (`EstudoFontes`, em `fontes/`): marca fontes de liberação
+direto em fotos de visita técnica, no padrão visual RSC (logo e cor institucional).
+
+| Caminho | O que faz |
+|---|---|
+| `marcador_fontes/marcador_fontes.html` | Ferramenta completa (fonte da verdade). Funciona também aberta direto no navegador. |
+| `marcador_fontes/gerar_template.py` | Gera `templates/tecnico/fontes_app.html` a partir do HTML acima. |
+| `models.py` (`EstudoFontes`) | Cabeçalho (projeto, cliente, status) + `estado` (JSON do marcador). |
+| `views.py` (`fontes_*`) | Lista, criar, abrir (iframe), app, salvar (POST JSON), baixar e importar JSON, duplicar, status. |
+| `templates/tecnico/fontes_*.html` | `fontes_estudos.html` (lista), `fontes_estudo.html` (tela com o iframe), `fontes_app.html` (gerado). |
+
+**As fotos nunca sobem para o servidor** — o disco do Render é efêmero, não é lugar para
+guardar binários do cliente. Só o `estado` (áreas cadastradas, contador de ID por área e,
+por nome de arquivo, os pontos marcados e as fotos "sem fonte") é salvo no SGI, do mesmo
+jeito que a calculadora acima: a página do marcador recebe o estado em
+`<script id="sgi-fontes" type="application/json">` e grava por
+`POST /tecnico/fontes/<id>/salvar/` (JSON, com CSRF, debounce de ~1,2s após a última
+alteração), mostrando "Salvo no SGI às hh:mm" no topo; também guarda uma cópia de reserva
+no navegador (localStorage) caso o POST falhe. Quem reabre o estudo precisa selecionar de
+novo a mesma pasta de fotos (nomes de arquivo iguais) para ver as marcações sobrepostas —
+é uma limitação do próprio navegador (não dá para lembrar automaticamente qual pasta local
+foi escolhida entre sessões), não uma falha do módulo.
+
+Quem tem "Só ver" no módulo abre o marcador com os botões de marcar escondidos e o servidor
+recusa o POST de salvar com 403 (defesa em profundidade: o JS também evita chamar o POST).
+
+## Atualizar o marcador
+
+Edite ou substitua `marcador_fontes/marcador_fontes.html` e rode:
+
+```bash
+python tecnico/marcador_fontes/gerar_template.py
+```
+
+Nunca edite `templates/tecnico/fontes_app.html` à mão: ele é sobrescrito pelo gerador.
+
 ## Testes
 
 ```bash

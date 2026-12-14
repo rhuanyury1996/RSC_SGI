@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marcador de Fontes de Liberação — Setor Técnico · RSC</title>
+<style>
+  :root{
+    --bg:#0b1a1d; --panel:#0f2529; --panel2:#153138; --border:#1f434a;
+    --text:#eaf3f4; --muted:#7fa8ad; --brand:#004554; --brand-dark:#00262d; --brand-light:#0e6478;
+    --gold:#f2b134; --gold-dark:#c88f1f; --ring:#ff5a45; --ok:#2bb673; --err:#e5484d;
+    --mono:'SFMono-Regular',Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- logo RSC (vetor oficial), reutilizado no topo e nas etiquetas das fontes -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="rsc-logo" viewBox="0 0 755 291">
+    <path fill-rule="evenodd" clip-rule="evenodd" fill="currentColor" d="M592.382 0.63582C562.942 5.24082 531.324 19.7588 508.001 39.3818C504.349 42.4538 496.032 49.7198 489.519 55.5268C472.911 70.3348 464.877 76.1558 453.361 81.7248C445.813 85.3748 441.032 86.9538 433.861 88.1648C428.636 89.0478 424.189 89.9378 423.979 90.1428C423.769 90.3478 427.144 92.1278 431.479 94.0988C439.202 97.6088 456.814 108.461 456.845 109.728C456.854 110.082 453.711 111.143 449.861 112.086C438.938 114.763 441.022 115.93 455.611 115.307C476.445 114.418 496.813 107.444 517.763 94.0278C535.525 82.6528 536.848 81.2088 526.337 84.6768C517.932 87.4508 501.947 90.5858 496.212 90.5858H491.377L496.282 87.9748C498.979 86.5388 508.788 80.2618 518.078 74.0268C529.036 66.6718 537.75 61.6168 542.883 59.6378C547.236 57.9588 551.223 56.5858 551.744 56.5858C552.264 56.5858 554.338 54.3418 556.352 51.5978C558.366 48.8548 562.359 44.6068 565.225 42.1578C571.14 37.1048 591.019 23.4098 591.598 23.9898C591.808 24.1988 591.277 28.0688 590.42 32.5888C588.02 45.2388 588.043 45.3018 593.518 41.1218C596.079 39.1658 598.367 37.7588 598.603 37.9948C598.839 38.2298 598.123 42.1718 597.013 46.7538C594.036 59.0408 593.611 61.5858 594.539 61.5858C595.816 61.5858 605.414 69.7178 607.928 72.9298C609.153 74.4948 610.541 77.8428 611.013 80.3718C612.048 85.9078 613.894 87.9988 624.566 95.7208C630.207 99.8018 632.593 102.121 632.202 103.14C631.889 103.955 632.196 105.981 632.885 107.643C634.015 110.373 633.906 110.911 631.749 113.222C628.978 116.191 623.707 119.052 619.227 120.018C616.86 120.529 613.805 119.791 606.727 116.999C595.432 112.544 589.953 111.839 582.756 113.917C579.789 114.774 574.049 116.161 570.002 117C562.613 118.53 556.727 121.416 551.611 126.017C548.456 128.854 548.085 130.062 550.611 129.272C551.574 128.971 554.482 128.045 557.074 127.214L561.787 125.704L556.466 131.111C550.547 137.125 545.265 146.51 541.846 157.086C538.851 166.351 535.528 172.921 530.524 179.47L526.41 184.855L525.242 177.302C524.536 172.735 522.953 167.688 521.237 164.535C518.23 159.01 509.996 149.586 508.176 149.586C507.547 149.586 508.099 152.076 509.495 155.531C516.268 172.3 513.922 193.889 503.194 213.506L499.405 220.435L504.084 227.26C511.695 238.36 520.928 249.341 533.01 261.661C543.311 272.166 545.24 273.661 553.861 277.821C564.846 283.121 575.912 286.757 588.487 289.198C601.557 291.735 629.565 291.522 644.883 288.769C682.406 282.025 716.134 262.405 738.638 234.231C743.787 227.785 754.861 210.144 754.861 208.387C754.861 207.947 738.388 207.586 718.255 207.586H681.649L674.054 214.679C660.229 227.59 643.373 235.263 623.251 237.805C615.156 238.827 612.007 238.762 602.533 237.379C577.871 233.777 559.882 223.582 548.514 206.764L544.916 201.442L550.042 194.764C552.861 191.091 556.658 184.982 558.479 181.188C561.479 174.938 562.47 171.31 565.999 153.659C569.096 138.166 578.39 127.459 591.702 124.048C597.108 122.663 598.36 122.672 605.015 124.142C618.451 127.111 619.819 127.317 622.599 126.789C628.268 125.713 645.999 107.193 644.699 103.707C644.513 103.209 640.311 100.098 635.361 96.7938C622.175 87.9918 616.861 83.0428 616.861 79.5658C616.861 75.0688 615.074 71.4298 610.553 66.7148L606.361 62.3448L616.361 62.9068C621.861 63.2158 629.719 64.4228 633.822 65.5888C642.704 68.1138 657.174 75.3938 663.942 80.7438L668.802 84.5858H711.832C735.498 84.5858 754.861 84.2718 754.861 83.8878C754.861 83.5038 752.552 79.1158 749.73 74.1378C729.129 37.7948 693.153 12.2548 648.861 2.52582C641.43 0.893819 634.897 0.358822 618.861 0.0698216C607.586 -0.133178 595.67 0.12182 592.382 0.63582ZM318.717 5.09682C294.796 9.86182 275.351 25.9418 266.243 48.4928C263.079 56.3248 261.861 63.0888 261.861 72.8278C261.861 96.4478 275.996 117.729 299.842 130.009C309.149 134.802 323.419 140.539 347.062 148.993C426.985 177.572 424.781 176.691 429.705 182.033C436.622 189.537 436.336 198.214 428.952 204.885C420.287 212.713 408.225 211.874 390.945 202.241C385.674 199.302 378.849 195.963 375.78 194.819C368.044 191.938 357.675 191.117 351.155 192.87L345.95 194.27L347.818 191.647C349.959 188.639 358.164 180.892 361.861 178.385C365.456 175.949 362.244 176.064 356.368 178.583C347.223 182.503 340.74 187.796 331.341 199.014C310.459 223.938 301.528 229.904 273.64 237.554C256.849 242.16 250.652 244.438 242.861 248.868C235.812 252.875 223.741 265.179 220.524 271.634C218.094 276.511 218.073 276.737 219.696 280.601L221.361 284.566L267.111 284.576C292.274 284.581 312.861 284.408 312.861 284.189C312.861 283.971 309.425 280.484 305.225 276.439C294.923 266.519 291.861 262.196 291.861 257.571C291.861 252.107 294.723 249.258 306.062 243.434C317.519 237.549 325.514 231.499 332.226 223.636C337.283 217.711 340.406 215.98 347.818 214.997C352.634 214.359 352.708 214.392 355.689 218.507C361.858 227.023 360.39 235.105 350.839 245.203C343.073 253.414 343.261 253.991 359.111 270.58L372.361 284.448L452.695 284.517L533.029 284.586L530.025 280.836C520.652 269.134 498.547 252.736 479.772 243.558C471.439 239.484 471.272 239.449 461.779 239.794L452.198 240.143L457.498 237.989C479.716 228.959 494.399 206.359 492.518 184.086C491.548 172.602 488.141 164.148 480.255 153.657C473.632 144.846 462.647 136.45 449.455 130.114C439.586 125.375 401.672 111.639 351.095 94.4788C341.599 91.2568 332.467 87.9158 330.801 87.0548C326.657 84.9118 323.869 79.9958 323.865 74.8208C323.862 71.3568 324.504 69.8548 327.283 66.8208L330.705 63.0858L380.533 62.5458C425.141 62.0618 430.937 61.8148 435.861 60.1838C443.111 57.7828 449.016 54.7018 456.491 49.4188C463.444 44.5038 506.861 5.72682 506.861 4.43182C506.861 3.96682 466.024 3.62782 416.111 3.67982C345.15 3.75282 323.912 4.06182 318.717 5.09682ZM0.32934 6.80882C0.0543401 7.52582 -0.0516382 20.7068 0.0953618 36.0988L0.361353 64.0858L82.3614 64.1708C157.117 64.2488 164.71 64.4068 168.307 65.9518C178.516 70.3388 183.851 78.2898 183.829 89.0858C183.809 99.0998 178.766 107.426 170.117 111.723L165.361 114.086L112.361 114.649C65.4024 115.147 58.6204 115.417 52.8614 117.02C31.6984 122.909 15.2294 136.054 6.45236 154.063C-0.0196438 167.343 -0.223648 169.774 0.0853521 230.086L0.361353 284.086H31.8614H63.3614L63.8614 231.908C64.3514 180.823 64.4053 179.671 66.4663 176.908C71.7253 169.856 81.5174 168.081 90.1134 172.622C92.6784 173.977 101.194 180.465 109.038 187.039C125.189 200.578 130.876 203.396 143.861 204.292C156.196 205.143 176.029 199.174 185.793 191.672L188.224 189.803L182.777 188.672C175.199 187.099 173.22 185.897 161.743 175.89L151.645 167.086L164.003 166.448C178.101 165.721 186.83 163.906 197.41 159.501C211.516 153.629 223.709 144.429 232.341 133.146C242.939 119.293 247.939 104.293 248.029 86.0858C248.094 73.1368 246.341 64.6588 241.383 53.9268C230.912 31.2638 211.914 15.5358 186.361 8.37582C178.391 6.14282 178.032 6.13282 89.5954 5.81982C17.3184 5.56282 0.73634 5.74682 0.32934 6.80882ZM576.719 45.8358C572.83 49.5908 568.735 54.8608 566.462 59.0358C564.382 62.8578 560.92 67.9838 558.77 70.4268C556.62 72.8688 554.861 75.2708 554.861 75.7638C554.861 76.2568 557.449 74.9178 560.611 72.7868C563.773 70.6568 569.599 67.0028 573.557 64.6678C580.722 60.4408 580.758 60.3968 581.88 54.7538C582.5 51.6368 583.422 47.5108 583.929 45.5858C585.99 37.7528 585.058 37.7848 576.719 45.8358ZM593.439 83.0988C594.913 85.0318 597.186 86.8318 598.49 87.0988C599.794 87.3668 601.986 87.8198 603.361 88.1048C606.238 88.7018 606.479 87.6818 604.407 83.6748C602.971 80.8978 599.434 79.6268 593.06 79.5968L590.759 79.5858L593.439 83.0988ZM281.163 143.58C260.049 146.556 239.305 156.382 215.821 174.531C192.148 192.825 186.957 196.561 178.446 201.434C159.014 212.557 147.325 216.079 129.861 216.074C118.756 216.071 116.482 215.76 109.481 213.292C105.147 211.763 101.346 210.767 101.035 211.079C99.8984 212.216 117.564 228.265 124.554 232.445C140.734 242.121 158.28 245.073 173.056 240.606C196.555 233.502 210.277 224.536 238.611 197.772C247.549 189.33 254.861 182.731 254.861 183.107C254.861 183.483 252.83 186.107 250.348 188.938C247.865 191.77 242.109 198.811 237.557 204.586C232.316 211.234 226.176 217.586 220.82 221.9C212.568 228.547 196.811 237.322 188.835 239.712C182.712 241.547 183.973 242.931 191.237 242.348L197.614 241.836L194.487 247.461C191.321 253.159 178.145 267.15 165.361 278.392L158.361 284.548L179.111 284.567L199.861 284.586V279.138C199.861 274.006 200.166 273.336 205.111 267.594C214.793 256.351 217.352 252.74 222.326 243.302L227.275 233.912L232.479 232.821C240.938 231.046 248.635 226.794 255.315 220.203C261.984 213.624 264.618 208.957 270.656 193.014C279.741 169.027 294.578 154.992 316.156 149.972C320.39 148.986 323.519 147.857 323.108 147.461C320.15 144.612 292.191 142.025 281.163 143.58Z"/>
+  </symbol>
+</svg>
+
+<style>
+  .rsc-logo-icon{display:block;flex:0 0 auto}
+  #topbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--brand-dark);
+    border-bottom:2px solid var(--brand);flex-wrap:wrap;position:sticky;top:0;z-index:30}
+  #topbar .brandmark{display:flex;align-items:center;gap:10px;margin-right:6px}
+  #topbar .brandmark .rsc-logo-icon{width:26px;height:auto;color:#fff}
+  #topbar h1{font-size:14px;margin:0;font-weight:700;white-space:nowrap;color:#fff;letter-spacing:.2px}
+  #topbar h1 small{display:block;font-weight:500;font-size:10.5px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:7px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--brand-light);background:#1a3b42}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#241900;font-weight:700}
+  .btn.primary:hover{background:#ffc04d;border-color:#ffc04d}
+  .btn.ok{background:var(--ok);border-color:var(--ok);color:#06261a;font-weight:600}
+  .spacer{flex:1}
+  select, input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px}
+  select:focus, input[type=text]:focus{outline:2px solid var(--brand-light)}
+  .pill{background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+  .pill.save-ok{color:var(--ok);border-color:var(--ok)}
+  .pill.save-err{color:var(--err);border-color:var(--err)}
+  .pill.save-pending{color:var(--gold);border-color:var(--gold)}
+  .pill.readonly{color:var(--gold);border-color:var(--gold)}
+</style>
+
+<div id="topbar">
+  <div class="brandmark">
+    <svg class="rsc-logo-icon" viewBox="0 0 755 291"><use href="#rsc-logo"></use></svg>
+    <h1>Marcador de Fontes de Liberação<small>RSC &middot; NBR IEC 60079-10-1</small></h1>
+  </div>
+  <input type="file" id="pickFolder" webkitdirectory directory multiple style="display:none">
+  <input type="file" id="pickFiles" multiple accept="image/*" style="display:none">
+  <button class="btn primary" id="btnPickFolder">Selecionar pasta de fotos</button>
+  <button class="btn" id="btnPickFiles">ou selecionar arquivos</button>
+  <span class="pill" id="folderInfo">nenhuma pasta carregada</span>
+  <span class="pill" id="readonlyPill" style="display:none">Somente leitura</span>
+  <div class="spacer"></div>
+  <span class="pill" id="saveStatus" style="display:none"></span>
+  <span class="pill" id="progressInfo">—</span>
+  <button class="btn" id="btnExport">⬇ Baixar lista</button>
+</div>
+
+<style>
+  #main{display:flex;height:calc(100vh - 57px);min-height:500px}
+  #viewerCol{flex:1;display:flex;flex-direction:column;min-width:0;background:#06181b}
+  #viewerToolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}
+  #imgWrap{flex:1;overflow:auto;position:relative;display:flex;align-items:flex-start;justify-content:center;background:
+    repeating-linear-gradient(45deg,#06181b,#06181b 12px,#081e22 12px,#081e22 24px)}
+  #imgBox{position:relative;line-height:0;margin:60px 90px 90px 60px;overflow:visible}
+  #imgBox img{display:block;user-select:none;-webkit-user-drag:none;cursor:crosshair}
+
+  /* ---- marcador: ponto + linha guia + etiqueta no padrão RSC ---- */
+  .marker-group{position:absolute}
+  .marker-dot{
+    position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;
+    background:rgba(255,90,69,.18);border:3px solid var(--ring);box-shadow:0 0 0 2px rgba(0,0,0,.55);
+    cursor:pointer;
+  }
+  .marker-dot::after{content:'';position:absolute;inset:5px;background:var(--ring);border-radius:50%}
+  .leader{
+    position:absolute;left:0;top:0;width:44px;height:2px;background:var(--ring);
+    transform-origin:0 50%;transform:rotate(-52.5deg);box-shadow:0 0 3px rgba(0,0,0,.6);pointer-events:none;
+  }
+  .badge{
+    position:absolute;left:26px;top:-34px;transform:translateY(-100%);
+    display:flex;align-items:center;gap:8px;background:var(--brand);
+    border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:6px 11px 6px 8px;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;white-space:nowrap;
+  }
+  .badge:hover{border-color:var(--gold)}
+  .badge .rsc-logo-icon{width:20px;height:auto;color:#fff}
+  .badge .divider{width:1px;align-self:stretch;background:rgba(255,255,255,.28)}
+  .badge .txt{display:flex;flex-direction:column;line-height:1.18}
+  .badge .bid{font:800 13px/1.1 -apple-system,"Segoe UI",sans-serif;color:#fff;letter-spacing:.2px}
+  .badge .bdesc{font:600 9.5px/1.25 -apple-system,"Segoe UI",sans-serif;color:#bfe3e9;letter-spacing:.3px;text-transform:uppercase}
+
+  #clickForm{position:absolute;background:var(--panel);border:1px solid var(--brand-light);border-radius:9px;padding:10px;
+    box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:20;width:270px}
+  #clickForm .hdr{font-size:11px;color:var(--muted);margin-bottom:4px}
+  #clickForm input[type=text]{width:100%;margin-bottom:6px}
+  #clickForm .row{display:flex;gap:6px}
+  #clickForm select{flex:1}
+
+  #sidebar{width:320px;flex-shrink:0;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column}
+  #areaBox{padding:10px 12px;border-bottom:1px solid var(--border)}
+  #areaBox label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  #areaRow{display:flex;gap:6px;margin-top:4px}
+  #pointList{flex:1;overflow:auto;padding:8px}
+  .pt-item{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:7px 8px;margin-bottom:6px;font-size:12.5px}
+  .pt-item .id{color:var(--gold);font-family:var(--mono);font-weight:700}
+  .pt-item .lbl{color:var(--text);margin-top:2px}
+  .pt-item .del{float:right;color:var(--muted);cursor:pointer;border:none;background:none;font-size:14px}
+  .pt-item .del:hover{color:var(--ring)}
+
+  #filmstripWrap{border-top:1px solid var(--border);padding:6px 10px;display:flex;align-items:center;gap:8px;background:var(--panel)}
+  #thumbs{display:flex;overflow-x:auto;gap:4px;flex:1;scroll-behavior:smooth}
+  .thumb{width:44px;height:44px;flex:0 0 auto;border:2px solid transparent;border-radius:4px;overflow:hidden;cursor:pointer;
+    background-size:cover;background-position:center;position:relative;opacity:.55}
+  .thumb.current{border-color:var(--gold);opacity:1}
+  .thumb.has-pts{opacity:1}
+  .thumb .dot{position:absolute;bottom:1px;right:1px;width:7px;height:7px;background:var(--ring);border-radius:50%}
+  .thumb .skip{position:absolute;inset:0;background:rgba(43,182,115,.35)}
+
+  #emptyState{margin:auto;text-align:center;color:var(--muted);max-width:440px;padding:40px}
+  #emptyState h2{color:var(--text);font-size:18px}
+  #emptyState ol{text-align:left;font-size:13px;line-height:1.6}
+  kbd{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:11px}
+  #zoomCtl{display:flex;align-items:center;gap:4px}
+
+  #overviewModal,#exportModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100}
+  #overviewModal .box,#exportModal .box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;width:620px;max-width:92vw;max-height:80vh;display:flex;flex-direction:column;gap:10px}
+  #overviewList{overflow:auto;flex:1;border:1px solid var(--border);border-radius:8px}
+  #overviewList table{width:100%;border-collapse:collapse;font-size:12.5px}
+  #overviewList th{position:sticky;top:0;background:var(--panel2);text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)}
+  #overviewList td{padding:6px 8px;border-bottom:1px solid var(--border)}
+  #overviewList tr.row:hover{background:var(--panel2);cursor:pointer}
+  #overviewList td.idcell{color:var(--gold);font-family:var(--mono);font-weight:700;white-space:nowrap}
+
+  #exportModal textarea{width:100%;height:220px;background:#06181b;color:var(--text);border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:11.5px;padding:8px}
+  #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ok);color:#06261a;font-weight:700;
+    padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:200}
+  #toast.show{opacity:1}
+</style>
+
+<div id="main">
+  <div id="viewerCol">
+    <div id="viewerToolbar">
+      <button class="btn" id="btnPrev">◀ Anterior <kbd>←</kbd></button>
+      <button class="btn" id="btnNext">Próxima ▶ <kbd>→</kbd></button>
+      <span class="pill" id="fileLabel">—</span>
+      <div class="spacer"></div>
+      <button class="btn" id="btnSkip">Sem fonte nesta foto</button>
+      <button class="btn" id="btnOverview">Lista de fontes</button>
+      <div id="zoomCtl">
+        <button class="btn" id="zoomOut">−</button>
+        <span class="pill" id="zoomPct">100%</span>
+        <button class="btn" id="zoomIn">+</button>
+      </div>
+    </div>
+    <div id="imgWrap">
+      <div id="emptyState">
+        <svg class="rsc-logo-icon" viewBox="0 0 755 291" style="width:70px;height:auto;color:#2a5a62;margin:0 auto 14px;display:block"><use href="#rsc-logo"></use></svg>
+        <h2>Comece selecionando a pasta de fotos</h2>
+        <ol>
+          <li>Clique em <b>Selecionar pasta de fotos</b> e escolha a pasta da visita técnica.</li>
+          <li>Em cada foto, <b>clique</b> sobre cada ponto que seja uma fonte de liberação (flange, selo, respiro, dreno, válvula, etc.) e descreva em poucas palavras — o ID e a etiqueta são gerados automaticamente.</li>
+          <li>Sem fonte na foto? Clique em <b>Sem fonte nesta foto</b> e siga em frente.</li>
+          <li>Ao final, clique em <b>Baixar lista</b> para exportar tudo (JSON + CSV).</li>
+        </ol>
+        <p id="emptyStateNote">Seu progresso fica salvo neste navegador — pode fechar e voltar depois.</p>
+      </div>
+    </div>
+    <div id="filmstripWrap" style="display:none">
+      <button class="btn" id="btnFirst">⏮</button>
+      <div id="thumbs"></div>
+      <button class="btn" id="btnLast">⏭</button>
+    </div>
+  </div>
+  <div id="sidebar">
+    <div id="areaBox">
+      <label>Área ativa (usada ao marcar um novo ponto)</label>
+      <div id="areaRow">
+        <select id="areaSelect"></select>
+        <button class="btn" id="btnNewArea">+ área</button>
+      </div>
+    </div>
+    <div id="pointList"></div>
+  </div>
+</div>
+
+<div id="overviewModal">
+  <div class="box">
+    <h3 style="margin:0;color:#fff">Lista de fontes marcadas</h3>
+    <div id="overviewList">
+      <table>
+        <thead><tr><th>ID</th><th>Arquivo</th><th>Descrição</th></tr></thead>
+        <tbody id="overviewBody"></tbody>
+      </table>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Clique numa linha para ir direto até a foto correspondente.</div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="btnCloseOverview">Fechar</button></div>
+  </div>
+</div>
+
+<div id="exportModal">
+  <div class="box">
+    <h3 style="margin:0;color:#fff">Exportar lista de fontes</h3>
+    <div id="exportButtons" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <label style="font-size:12px;color:var(--muted)">Prévia (JSON) — use Copiar se o download não funcionar no seu navegador</label>
+    <textarea id="exportPreview" readonly></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" id="btnCopyJson">Copiar JSON</button>
+      <button class="btn" id="btnCopyCsv">Copiar CSV</button>
+      <button class="btn primary" id="btnCloseExport">Fechar</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- integração com o SGI (opcional) ----------
+  // Quando aberto dentro do SGI (tecnico/fontes_app.html), o Django injeta aqui
+  // o estado atual do estudo, a URL de salvar e o CSRF token. Fora do SGI (arquivo
+  // aberto direto no navegador) este elemento não existe e a ferramenta funciona
+  // 100% com localStorage, como antes.
+  let SGI_CFG = null;
+  try{
+    const tag = document.getElementById('sgi-fontes');
+    if (tag) SGI_CFG = JSON.parse(tag.textContent);
+  }catch(e){ console.warn('config SGI inválida', e); }
+  const READONLY = !!(SGI_CFG && SGI_CFG.somente_leitura);
+
+  // ---------- state ----------
+  let files = [];
+  let idx = 0;
+  let folderKey = null;
+  let currentObjectUrl = null;
+  let zoom = 1;
+  const MIN_ZOOM=0.4, MAX_ZOOM=3;
+
+  let state = {
+    areas: [],
+    activeAreaPrefix: null,
+    counters: {},
+    points: {},
+    skipped: {},
+    pasta: null
+  };
+
+  // ---------- persistence ----------
+  function loadLocalBackup(){
+    // Dentro do SGI: cópia de reserva no navegador, por estudo (recuperação se o POST falhar).
+    try{
+      const raw = localStorage.getItem('rsc_fontes_backup_' + SGI_CFG.id);
+      if(raw) return JSON.parse(raw);
+    }catch(e){ console.warn('backup local inválido', e); }
+    return null;
+  }
+  function loadState(key){
+    // Fora do SGI: uma pasta/projeto por chave, como antes.
+    try{
+      const raw = localStorage.getItem('rsc_fontes_' + key);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        state = Object.assign(state, parsed);
+      }
+    }catch(e){ console.warn('localStorage load failed', e); }
+  }
+  function saveState(){
+    if (SGI_CFG){
+      try{ localStorage.setItem('rsc_fontes_backup_' + SGI_CFG.id, JSON.stringify(state)); }catch(e){}
+      scheduleServerSave();
+    } else {
+      try{
+        if(folderKey) localStorage.setItem('rsc_fontes_' + folderKey, JSON.stringify(state));
+      }catch(e){ console.warn('localStorage save failed', e); }
+    }
+  }
+
+  // ---------- sincronização com o SGI ----------
+  let saveTimer = null, saveInFlight = false, savePending = false;
+  function setSaveStatus(kind, when, msg){
+    const el = document.getElementById('saveStatus');
+    if(!el) return;
+    el.style.display = 'inline-block';
+    el.classList.remove('save-ok','save-err','save-pending');
+    if(kind==='pendente'){ el.textContent='Alterações não salvas…'; el.classList.add('save-pending'); }
+    else if(kind==='salvando'){ el.textContent='Salvando no SGI…'; el.classList.add('save-pending'); }
+    else if(kind==='ok'){ el.textContent='Salvo no SGI às '+when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); el.classList.add('save-ok'); }
+    else if(kind==='erro'){ el.textContent='Erro ao salvar'+(msg?(' — '+msg):'')+' (tentando de novo)'; el.classList.add('save-err'); }
+  }
+  function scheduleServerSave(){
+    if (!SGI_CFG || READONLY) return;
+    clearTimeout(saveTimer);
+    setSaveStatus('pendente');
+    saveTimer = setTimeout(flushServerSave, 1200);
+  }
+  async function flushServerSave(){
+    if (!SGI_CFG || READONLY) return;
+    if (saveInFlight){ savePending = true; return; }
+    saveInFlight = true;
+    setSaveStatus('salvando');
+    const payload = Object.assign({v:1}, state);
+    try{
+      const r = await fetch(SGI_CFG.salvar_url, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRFToken':SGI_CFG.csrf,'X-Requested-With':'XMLHttpRequest'},
+        credentials:'same-origin',
+        body: JSON.stringify({estado: payload})
+      });
+      let data = {};
+      try{ data = await r.json(); }catch(e){}
+      if (r.ok && data.ok){
+        const d = data.atualizado_em ? new Date(data.atualizado_em) : new Date();
+        setSaveStatus('ok', d);
+      } else {
+        setSaveStatus('erro', null, (data && data.erro) || ('HTTP '+r.status));
+        setTimeout(()=>{ if(!saveInFlight) scheduleServerSave(); }, 5000);
+      }
+    }catch(e){
+      setSaveStatus('erro', null, 'sem conexão');
+      setTimeout(()=>{ if(!saveInFlight) scheduleServerSave(); }, 5000);
+    }
+    saveInFlight = false;
+    if (savePending){ savePending=false; scheduleServerSave(); }
+  }
+
+  // ---------- helpers ----------
+  function naturalSort(a,b){ return a.name.localeCompare(b.name, undefined, {numeric:true, sensitivity:'base'}); }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function nextId(prefix){
+    const n = (state.counters[prefix]||0) + 1;
+    state.counters[prefix] = n;
+    return prefix + '-FLB-' + pad(n);
+  }
+  function areaName(prefix){
+    const a = state.areas.find(a=>a.prefix===prefix);
+    return a ? a.name : prefix;
+  }
+  function toast(msg){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(toast._h); toast._h=setTimeout(()=>t.classList.remove('show'),1600);
+  }
+  function currentFile(){ return files[idx]; }
+  function ptsFor(name){ return state.points[name] || (state.points[name]=[]); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function totalPointCount(){
+    return Object.values(state.points).reduce((s,arr)=>s+arr.length,0);
+  }
+  function reviewedCount(){
+    let n=0;
+    for(const f of files){
+      if(state.skipped[f.name] || (state.points[f.name]&&state.points[f.name].length)) n++;
+    }
+    return n;
+  }
+
+  // ---------- rendering: topo / progresso / filme ----------
+  function renderAreaSelect(){
+    const sel=document.getElementById('areaSelect');
+    sel.innerHTML='';
+    state.areas.forEach(a=>{
+      const o=document.createElement('option');
+      o.value=a.prefix; o.textContent=a.name+' ('+a.prefix+')';
+      if(a.prefix===state.activeAreaPrefix) o.selected=true;
+      sel.appendChild(o);
+    });
+  }
+
+  function renderProgress(){
+    document.getElementById('progressInfo').textContent =
+      files.length ? (reviewedCount()+'/'+files.length+' fotos revisadas • '+totalPointCount()+' pontos marcados') : '—';
+  }
+
+  function renderFilmstrip(){
+    const wrap=document.getElementById('filmstripWrap');
+    if(!files.length){ wrap.style.display='none'; return; }
+    wrap.style.display='flex';
+    const box=document.getElementById('thumbs');
+    box.innerHTML='';
+    files.forEach((f,i)=>{
+      const d=document.createElement('div');
+      d.className='thumb'+(i===idx?' current':'')+((state.points[f.name]&&state.points[f.name].length)?' has-pts':'');
+      d.title=f.name;
+      const url = f._thumbUrl || (f._thumbUrl = URL.createObjectURL(f.file));
+      d.style.backgroundImage = 'url(\''+url+'\')';
+      if(state.skipped[f.name]){ const s=document.createElement('div'); s.className='skip'; d.appendChild(s); }
+      if(state.points[f.name]&&state.points[f.name].length){ const dot=document.createElement('div'); dot.className='dot'; d.appendChild(dot); }
+      d.addEventListener('click', ()=>{ idx=i; renderAll(); });
+      box.appendChild(d);
+    });
+    const cur = box.children[idx];
+    if(cur) cur.scrollIntoView({block:'nearest', inline:'center'});
+  }
+
+  function renderPointList(){
+    const f = currentFile();
+    const list = document.getElementById('pointList');
+    list.innerHTML='';
+    if(!f) return;
+    const pts = ptsFor(f.name);
+    if(!pts.length){
+      const p=document.createElement('div');
+      p.style.cssText='color:var(--muted);font-size:12.5px;padding:10px';
+      p.textContent = state.skipped[f.name] ? 'Marcada como "sem fonte".' : 'Nenhum ponto marcado nesta foto ainda.';
+      list.appendChild(p);
+      return;
+    }
+    pts.forEach((p,i)=>{
+      const el=document.createElement('div');
+      el.className='pt-item';
+      el.innerHTML = (READONLY?'':'<button class="del" title="apagar">✕</button>')+
+        '<div class="id">'+esc(p.id)+'</div>'+
+        '<div class="lbl">'+esc(areaName(p.area))+' — '+esc(p.label||'(sem descrição)')+'</div>';
+      if(!READONLY){
+        el.querySelector('.del').addEventListener('click', ()=>{
+          pts.splice(i,1); saveState(); renderAll();
+        });
+      }
+      list.appendChild(el);
+    });
+  }
+
+  // ---------- marcadores no padrão RSC (ponto + linha + etiqueta) ----------
+  function renderMarkers(){
+    const box = document.getElementById('imgBox');
+    if(!box) return;
+    box.querySelectorAll('.marker-group').forEach(m=>m.remove());
+    const f = currentFile();
+    if(!f) return;
+    ptsFor(f.name).forEach(p=>{
+      const g=document.createElement('div');
+      g.className='marker-group';
+      g.style.left=(p.x*100)+'%';
+      g.style.top=(p.y*100)+'%';
+
+      const dot=document.createElement('div');
+      dot.className='marker-dot';
+      g.appendChild(dot);
+
+      const leader=document.createElement('div');
+      leader.className='leader';
+      g.appendChild(leader);
+
+      const badge=document.createElement('div');
+      badge.className='badge';
+      const desc2 = p.label ? (areaName(p.area)+' - '+p.label).toUpperCase() : areaName(p.area).toUpperCase();
+      badge.innerHTML =
+        '<svg class="rsc-logo-icon" viewBox="0 0 755 291"><use href="#rsc-logo"></use></svg>'+
+        '<div class="divider"></div>'+
+        '<div class="txt"><div class="bid">'+esc(p.id)+'</div><div class="bdesc">'+esc(desc2)+'</div></div>';
+      g.appendChild(badge);
+
+      g.title=p.id+' — '+(p.label||'');
+      g.addEventListener('click',(e)=>{ e.stopPropagation(); openEditForm(p, g); });
+      box.appendChild(g);
+    });
+  }
+
+  function renderImage(){
+    const wrap=document.getElementById('imgWrap');
+    const empty=document.getElementById('emptyState');
+    const f = currentFile();
+    if(!f){
+      wrap.innerHTML=''; wrap.appendChild(empty); empty.style.display='block';
+      document.getElementById('fileLabel').textContent='—';
+      return;
+    }
+    empty.style.display='none';
+    if(currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = URL.createObjectURL(f.file);
+
+    wrap.innerHTML = '<div id="imgBox"><img id="mainImg" src="'+currentObjectUrl+'"></div>';
+    const img = document.getElementById('mainImg');
+    img.style.width = (zoom*100)+'%';
+    img.addEventListener('click', onImageClick);
+    img.addEventListener('load', renderMarkers);
+
+    document.getElementById('fileLabel').textContent =
+      f.name+'  ('+(idx+1)+'/'+files.length+')'+(state.skipped[f.name]?'  ✓ sem fonte':'');
+  }
+
+  function renderAll(){
+    renderProgress();
+    renderFilmstrip();
+    renderPointList();
+    renderImage();
+    saveState();
+  }
+
+  // ---------- click-to-mark ----------
+  function onImageClick(e){
+    if (READONLY){ toast('Seu acesso ao Setor Técnico é só leitura'); return; }
+    if (!state.areas.length){ toast('Cadastre uma área primeiro (botão "+ área")'); return; }
+    const img = e.currentTarget;
+    const rect = img.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    openNewForm(x, y, e.clientX, e.clientY);
+  }
+
+  function closeFloatingForm(){
+    const old = document.getElementById('clickForm');
+    if(old) old.remove();
+  }
+
+  function openNewForm(x, y, clientX, clientY){
+    closeFloatingForm();
+    const wrap = document.getElementById('imgWrap');
+    const wrapRect = wrap.getBoundingClientRect();
+    const form = document.createElement('div');
+    form.id='clickForm';
+    const areaOpts = state.areas.map(a=>'<option value="'+a.prefix+'"'+(a.prefix===state.activeAreaPrefix?' selected':'')+'>'+esc(a.name)+' ('+a.prefix+')</option>').join('');
+    form.innerHTML =
+      '<div class="hdr">Descreva a fonte identificada (vira a 2ª linha da etiqueta)</div>'+
+      '<input type="text" id="cfLabel" placeholder="ex.: TQ 1528B, selo mecânico da bomba 5203B..." autofocus>'+
+      '<div class="row">'+
+        '<select id="cfArea">'+areaOpts+'</select>'+
+        '<button class="btn ok" id="cfOk">Adicionar</button>'+
+      '</div>'+
+      '<div style="text-align:right;margin-top:6px"><button class="btn" id="cfCancel">cancelar</button></div>';
+    let left = clientX - wrapRect.left + wrap.scrollLeft + 14;
+    let top  = clientY - wrapRect.top + wrap.scrollTop + 14;
+    form.style.left = left+'px';
+    form.style.top = top+'px';
+    wrap.querySelector('#imgBox').appendChild(form);
+
+    const labelInput = form.querySelector('#cfLabel');
+    labelInput.focus();
+    function commit(){
+      const areaPrefix = form.querySelector('#cfArea').value;
+      const label = labelInput.value.trim();
+      state.activeAreaPrefix = areaPrefix;
+      renderAreaSelect();
+      const id = nextId(areaPrefix);
+      const f = currentFile();
+      ptsFor(f.name).push({id, x, y, label, area: areaPrefix});
+      closeFloatingForm();
+      renderAll();
+      toast('Marcado: '+id);
+    }
+    form.querySelector('#cfOk').addEventListener('click', commit);
+    form.querySelector('#cfCancel').addEventListener('click', closeFloatingForm);
+    labelInput.addEventListener('keydown', ev=>{
+      if(ev.key==='Enter'){ ev.preventDefault(); commit(); }
+      if(ev.key==='Escape'){ closeFloatingForm(); }
+    });
+  }
+
+  function openEditForm(point, groupEl){
+    closeFloatingForm();
+    const wrap = document.getElementById('imgWrap');
+    const gRect = groupEl.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const form = document.createElement('div');
+    form.id='clickForm';
+    if (READONLY){
+      form.innerHTML =
+        '<div class="hdr" style="color:var(--gold);font-family:var(--mono);font-weight:700">'+esc(point.id)+'</div>'+
+        '<div style="margin-bottom:8px">'+esc(point.label||'(sem descrição)')+'</div>'+
+        '<div style="text-align:right"><button class="btn" id="cfCancel">fechar</button></div>';
+      form.style.left = (gRect.left - wrapRect.left + wrap.scrollLeft + 24)+'px';
+      form.style.top = (gRect.top - wrapRect.top + wrap.scrollTop)+'px';
+      wrap.querySelector('#imgBox').appendChild(form);
+      form.querySelector('#cfCancel').addEventListener('click', closeFloatingForm);
+      return;
+    }
+    form.innerHTML =
+      '<div class="hdr" style="color:var(--gold);font-family:var(--mono);font-weight:700">'+esc(point.id)+'</div>'+
+      '<input type="text" id="cfLabel" value="'+esc(point.label||'')+'">'+
+      '<div class="row">'+
+        '<button class="btn ok" id="cfOk" style="flex:1">Salvar</button>'+
+        '<button class="btn" id="cfDel" style="flex:1">Apagar ponto</button>'+
+      '</div>'+
+      '<div style="text-align:right;margin-top:6px"><button class="btn" id="cfCancel">fechar</button></div>';
+    form.style.left = (gRect.left - wrapRect.left + wrap.scrollLeft + 24)+'px';
+    form.style.top = (gRect.top - wrapRect.top + wrap.scrollTop)+'px';
+    wrap.querySelector('#imgBox').appendChild(form);
+    const labelInput = form.querySelector('#cfLabel');
+    labelInput.focus();
+    labelInput.select();
+    form.querySelector('#cfOk').addEventListener('click', ()=>{
+      point.label = labelInput.value.trim();
+      closeFloatingForm(); renderAll();
+    });
+    form.querySelector('#cfDel').addEventListener('click', ()=>{
+      const f=currentFile(); const arr=ptsFor(f.name);
+      const i=arr.indexOf(point); if(i>=0) arr.splice(i,1);
+      closeFloatingForm(); renderAll();
+    });
+    form.querySelector('#cfCancel').addEventListener('click', closeFloatingForm);
+    labelInput.addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); form.querySelector('#cfOk').click(); } });
+  }
+
+  // ---------- navegação ----------
+  function goTo(i){
+    if(i<0||i>=files.length) return;
+    closeFloatingForm();
+    idx=i; renderAll();
+  }
+  function markSkip(){
+    if (READONLY){ toast('Seu acesso ao Setor Técnico é só leitura'); return; }
+    const f=currentFile(); if(!f) return;
+    state.skipped[f.name] = !state.skipped[f.name];
+    saveState(); renderAll();
+    if(state.skipped[f.name] && idx<files.length-1) goTo(idx+1);
+  }
+
+  // ---------- carregar arquivos ----------
+  function handleFileList(fileList){
+    const arr = Array.from(fileList).filter(f=>/\.(jpe?g|png)$/i.test(f.name));
+    if(!arr.length){ toast('Nenhuma imagem JPG/PNG encontrada'); return; }
+    arr.sort((a,b)=>naturalSort({name:a.webkitRelativePath||a.name},{name:b.webkitRelativePath||b.name}));
+    files = arr.map(f=>({name:f.name, file:f}));
+    const relPath = arr[0].webkitRelativePath || '';
+    folderKey = relPath ? relPath.split('/')[0] : ('sessao_'+arr.length+'_'+(arr[0].name||''));
+    if (!SGI_CFG) loadState(folderKey); // fora do SGI: estado é por pasta
+    state.pasta = folderKey;
+    renderAreaSelect();
+    document.getElementById('folderInfo').textContent = folderKey+' • '+files.length+' fotos';
+    idx = 0;
+    renderAll();
+  }
+
+  document.getElementById('btnPickFolder').addEventListener('click', ()=>document.getElementById('pickFolder').click());
+  document.getElementById('btnPickFiles').addEventListener('click', ()=>document.getElementById('pickFiles').click());
+  document.getElementById('pickFolder').addEventListener('change', e=>handleFileList(e.target.files));
+  document.getElementById('pickFiles').addEventListener('change', e=>handleFileList(e.target.files));
+
+  document.getElementById('btnPrev').addEventListener('click', ()=>goTo(idx-1));
+  document.getElementById('btnNext').addEventListener('click', ()=>goTo(idx+1));
+  document.getElementById('btnFirst').addEventListener('click', ()=>goTo(0));
+  document.getElementById('btnLast').addEventListener('click', ()=>goTo(files.length-1));
+  document.getElementById('btnSkip').addEventListener('click', markSkip);
+
+  document.getElementById('areaSelect').addEventListener('change', e=>{
+    state.activeAreaPrefix = e.target.value; saveState();
+  });
+  document.getElementById('btnNewArea').addEventListener('click', ()=>{
+    if (READONLY){ toast('Seu acesso ao Setor Técnico é só leitura'); return; }
+    closeFloatingForm();
+    const existing = document.getElementById('newAreaInline');
+    if(existing){ existing.remove(); return; }
+    const box = document.createElement('div');
+    box.id='newAreaInline';
+    box.style.cssText='padding:8px 12px;border-bottom:1px solid var(--border);background:var(--panel2);display:flex;gap:6px';
+    box.innerHTML = '<input type="text" id="naName" placeholder="Nome da área (ex.: Parque de Tanques)" style="flex:1">'+
+      '<input type="text" id="naPrefix" placeholder="Sigla (ex.: PT)" style="width:70px;text-transform:uppercase">'+
+      '<button class="btn ok" id="naOk">Adicionar</button>';
+    document.getElementById('areaBox').insertAdjacentElement('afterend', box);
+    const pfx = box.querySelector('#naPrefix');
+    pfx.addEventListener('input', ()=>{ pfx.value = pfx.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4); });
+    box.querySelector('#naOk').addEventListener('click', ()=>{
+      const name = box.querySelector('#naName').value.trim();
+      const prefix = pfx.value.trim();
+      if(!name||!prefix){ toast('Preencha nome e sigla'); return; }
+      if(state.areas.some(a=>a.prefix===prefix)){ toast('Sigla já existe'); return; }
+      state.areas.push({name, prefix});
+      state.activeAreaPrefix = prefix;
+      saveState(); renderAreaSelect(); box.remove();
+      toast('Área "'+name+'" adicionada');
+    });
+  });
+
+  // ---------- zoom ----------
+  function applyZoom(){
+    const img=document.getElementById('mainImg');
+    if(img) img.style.width=(zoom*100)+'%';
+    document.getElementById('zoomPct').textContent = Math.round(zoom*100)+'%';
+  }
+  document.getElementById('zoomIn').addEventListener('click', ()=>{ zoom=Math.min(MAX_ZOOM, zoom+0.25); applyZoom(); });
+  document.getElementById('zoomOut').addEventListener('click', ()=>{ zoom=Math.max(MIN_ZOOM, zoom-0.25); applyZoom(); });
+
+  // ---------- teclado ----------
+  document.addEventListener('keydown', e=>{
+    const tag = (e.target.tagName||'').toLowerCase();
+    if(tag==='input'||tag==='textarea') return;
+    if(e.key==='ArrowLeft') goTo(idx-1);
+    if(e.key==='ArrowRight') goTo(idx+1);
+  });
+
+  // ---------- lista de fontes (navegação fonte -> foto) ----------
+  function showOverview(){
+    const tbody = document.getElementById('overviewBody');
+    tbody.innerHTML = '';
+    const rows = [];
+    for(const f of files){
+      (state.points[f.name]||[]).forEach(p=>rows.push({p, fname:f.name}));
+    }
+    rows.sort((a,b)=>a.p.id.localeCompare(b.p.id, undefined, {numeric:true}));
+    if(!rows.length){
+      tbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted);padding:14px">Nenhuma fonte marcada ainda.</td></tr>';
+    }
+    rows.forEach(r=>{
+      const tr=document.createElement('tr');
+      tr.className='row';
+      tr.innerHTML = '<td class="idcell">'+esc(r.p.id)+'</td><td>'+esc(r.fname)+'</td><td>'+esc(r.p.label||'')+'</td>';
+      tr.addEventListener('click', ()=>{
+        document.getElementById('overviewModal').style.display='none';
+        const i = files.findIndex(f=>f.name===r.fname);
+        if(i>=0) goTo(i);
+      });
+      tbody.appendChild(tr);
+    });
+    document.getElementById('overviewModal').style.display='flex';
+  }
+  document.getElementById('btnOverview').addEventListener('click', showOverview);
+  document.getElementById('btnCloseOverview').addEventListener('click', ()=>document.getElementById('overviewModal').style.display='none');
+
+  // ---------- export ----------
+  function buildExportData(){
+    const rows = [];
+    for(const f of files){
+      const pts = state.points[f.name]||[];
+      pts.forEach(p=>{
+        rows.push({ id:p.id, area:areaName(p.area), area_prefix:p.area, arquivo:f.name, descricao:p.label||'', x_frac:+p.x.toFixed(4), y_frac:+p.y.toFixed(4) });
+      });
+    }
+    rows.sort((a,b)=> a.id.localeCompare(b.id, undefined, {numeric:true}));
+    const payload = {
+      pasta: folderKey || state.pasta,
+      gerado_em: new Date().toISOString(),
+      total_fotos: files.length,
+      fotos_sem_fonte: Object.keys(state.skipped).filter(k=>state.skipped[k]),
+      areas: state.areas,
+      fontes: rows
+    };
+    return payload;
+  }
+  function toCsv(rows){
+    const headers=['id','area','area_prefix','arquivo','descricao','x_frac','y_frac'];
+    const esc2 = v => '"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const lines=[headers.join(',')];
+    rows.forEach(r=> lines.push(headers.map(h=>esc2(r[h])).join(',')) );
+    return lines.join('\r\n');
+  }
+  function downloadBlob(filename, data, mime){
+    const blob = new Blob([data], {type: mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }
+  function doExport(kind){
+    const payload = buildExportData();
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const csvStr = toCsv(payload.fontes);
+    const base = (folderKey||payload.pasta||'fontes').replace(/[^a-zA-Z0-9_-]/g,'_');
+    const filename = base+'_fontes_liberacao.'+kind;
+    downloadBlob(filename, kind==='json'?jsonStr:csvStr, kind==='json'?'application/json':'text/csv');
+    toast('Download iniciado: '+filename);
+  }
+
+  function openExportModal(){
+    const payload = buildExportData();
+    document.getElementById('exportPreview').value = JSON.stringify(payload, null, 2);
+    const btns = document.getElementById('exportButtons');
+    btns.innerHTML = '';
+    const b1=document.createElement('button'); b1.className='btn primary'; b1.textContent='⬇ Baixar JSON'; b1.onclick=()=>doExport('json');
+    const b2=document.createElement('button'); b2.className='btn primary'; b2.textContent='⬇ Baixar CSV'; b2.onclick=()=>doExport('csv');
+    btns.appendChild(b1); btns.appendChild(b2);
+    document.getElementById('exportModal').style.display='flex';
+  }
+  document.getElementById('btnExport').addEventListener('click', openExportModal);
+  document.getElementById('btnCloseExport').addEventListener('click', ()=>document.getElementById('exportModal').style.display='none');
+  document.getElementById('btnCopyJson').addEventListener('click', async ()=>{
+    const payload = buildExportData();
+    try{ await navigator.clipboard.writeText(JSON.stringify(payload,null,2)); toast('JSON copiado'); }
+    catch(e){ toast('Não foi possível copiar — selecione o texto manualmente'); }
+  });
+  document.getElementById('btnCopyCsv').addEventListener('click', async ()=>{
+    const payload = buildExportData();
+    try{ await navigator.clipboard.writeText(toCsv(payload.fontes)); toast('CSV copiado'); }
+    catch(e){ toast('Não foi possível copiar — selecione o texto manualmente'); }
+  });
+
+  // ---------- inicialização ----------
+  if (SGI_CFG){
+    const small = document.querySelector('#topbar h1 small');
+    if (small) small.textContent = 'RSC · '+(SGI_CFG.nome||'Estudo')+(SGI_CFG.cliente?(' · '+SGI_CFG.cliente):'')+' · NBR IEC 60079-10-1';
+    const note = document.getElementById('emptyStateNote');
+    if (note) note.textContent = 'As fotos ficam só no seu computador — apenas as marcações são salvas no SGI. Reabrindo este estudo, selecione a mesma pasta de fotos para ver tudo de novo.';
+    if (SGI_CFG.estado && SGI_CFG.estado.v === 1){
+      state = Object.assign(state, SGI_CFG.estado);
+    } else {
+      const backup = loadLocalBackup();
+      if (backup){ state = Object.assign(state, backup); scheduleServerSave(); }
+    }
+    if (READONLY){
+      document.getElementById('readonlyPill').style.display='inline-block';
+      document.getElementById('btnSkip').style.display='none';
+      document.getElementById('btnNewArea').style.display='none';
+    }
+  }
+
+  renderAreaSelect();
+  renderAll();
+})();
+</script>
+</body>
+</html>
