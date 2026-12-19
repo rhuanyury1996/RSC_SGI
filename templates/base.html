@@ -286,12 +286,16 @@
             </div>
           </details>{% endif %}
 
-          {% if pode_ver.atividades or pode_ver.financeiro %}<details class="nav-group" open>
+          {% if pode_ver.atividades or pode_ver.financeiro or central_acesso %}<details class="nav-group" open>
             <summary class="nav-group-summary">
               <span class="nav-group-label">Operação</span>
               <span class="nav-funil-caret" aria-hidden="true"></span>
             </summary>
             <div class="nav-group-body">
+              {% if central_acesso %}<a class="nav-link {% if request.resolver_match.url_name|slice:':8' == 'central_' %}active{% endif %}" href="{% url 'central_meu_dia' %}" title="Central Comercial">
+                <svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"/></svg>
+                <span class="nav-text">Central Comercial</span>
+              </a>{% endif %}
               {% if pode_ver.atividades %}<a class="nav-link {% if request.resolver_match.url_name == 'atividades' %}active{% endif %}" href="{% url 'atividades' %}" title="Atividades">
                 <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h6M8 17h4"/></svg>
                 <span class="nav-text">Atividades</span>

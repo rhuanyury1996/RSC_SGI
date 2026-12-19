@@ -93,3 +93,11 @@ class TelaGestorTests(Base):
         self.assertEqual(r.context["regiao"]["uf"], "PR")
         self.assertContains(r, "Por que PR?")
         self.assertEqual(self.client.get(reverse("central_gestor"), {"vendedor": "999", "uf": "ZZ", "todas": "1", "pond": "1"}).status_code, 200)
+
+
+class MenuTests(Base):
+    def test_item_da_central_so_para_quem_tem_acesso(self):
+        self.client.force_login(self.vend_u)
+        self.assertContains(self.client.get("/"), 'title="Central Comercial"')
+        self.client.force_login(self.fora_u)
+        self.assertNotContains(self.client.get("/"), 'title="Central Comercial"')
