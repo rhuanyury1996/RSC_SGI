@@ -5,4 +5,15 @@ from . import views
 urlpatterns = [
     path("", views.meu_dia, name="central_meu_dia"),
     path("carteira/", views.carteira, name="central_carteira"),
+    path("carteira/exportar/", views.carteira_exportar, name="central_carteira_exportar"),
+    path("oportunidades/nova/", views.oportunidade_nova, name="central_oportunidade_nova"),
+    path("oportunidades/<int:pk>/gaveta/", views.gaveta, name="central_gaveta"),
+    path("oportunidades/<int:pk>/etapa/", views.oportunidade_etapa, name="central_oportunidade_etapa"),
+    path("oportunidades/<int:pk>/proxima-acao/", views.oportunidade_proxima_acao, name="central_oportunidade_proxima_acao"),
+    path("atividades/registrar/", views.atividade_registrar, name="central_atividade_registrar"),
+    path("empresas/", views.empresas, name="central_empresas"),
+    path("empresas/lote/", views.empresas_lote, name="central_empresas_lote"),
+    path("empresas/<int:pk>/", views.empresa_ficha, name="central_empresa_ficha"),
+    path("contatos/", views.contatos, name="central_contatos"),
+    path("contatos/lote/", views.contatos_lote, name="central_contatos_lote"),
 ]

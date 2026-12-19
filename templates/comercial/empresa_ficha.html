@@ -1,0 +1,24 @@
+{% extends "comercial/base_central.html" %}
+{% load comercial_fmt %}
+{% block central_titulo %}{{ e.nome }}{% endblock %}
+{% block central_conteudo %}
+<div class="ui-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+  <section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Dados</h2></div><div class="ui-card-content">
+    <dl class="ui-dl"><div><dt>Local</dt><dd>{{ e.cidade }}{% if e.estado %}-{{ e.estado }}{% endif %} {% if e.regiao %}<span class="muted">({{ e.regiao }})</span>{% endif %}</dd></div>
+    <div><dt>Dono</dt><dd>{{ e.dono.nome_completo|default:"sem dono" }}</dd></div><div><dt>Status</dt><dd>{{ e.get_status_display }}</dd></div>
+    <div><dt>Potencial</dt><dd>{{ e.potencial|default:"—" }}</dd></div><div><dt>Conta-alvo</dt><dd>{% if e.conta_alvo %}sim {{ e.trimestre_alvo }}{% else %}não{% endif %}</dd></div>
+    <div><dt>Site</dt><dd>{% if e.site %}<a href="{{ e.site }}" rel="noopener" target="_blank">{{ e.site }}</a>{% else %}—{% endif %}</dd></div></dl>
+    <div class="ui-toolbar" style="margin-top:1rem">
+      <button type="button" class="ui-btn" data-size="sm" data-abrir-dialogo="dlg-registrar" data-empresa="{{ e.pk }}">Registrar atividade</button>
+      <a class="ui-btn" data-variant="outline" data-size="sm" href="{% url 'crm_empresa_editar' e.pk %}">Editar cadastro</a></div></div></section>
+  <section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Contatos</h2></div><div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><tbody>
+    {% for c in contatos %}<tr><td>{{ c.nome }} {{ c.sobrenome }}<div class="muted">{{ c.cargo }}</div></td><td>{% if c.papel_compra %}<span class="ui-badge" data-variant="secondary">{{ c.get_papel_compra_display }}</span>{% endif %}</td><td class="muted">{{ c.email }}</td></tr>
+    {% empty %}<tr><td class="muted">Sem contatos.</td></tr>{% endfor %}</tbody></table></div></div></section>
+</div>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Oportunidades</h2></div><div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th></th><th>Carteira</th><th>Etapa</th><th>Valor</th><th>Ano</th><th>Responsável</th></tr></thead><tbody>
+  {% for item in oportunidades %}{% with o=item.opp %}<tr data-gaveta="{{ o.pk }}" style="cursor:pointer"><td>{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}"></span>{% endif %}</td><td>{{ o.carteira.nome }}</td><td><span class="ui-badge" data-variant="{% if o.ganha %}default{% elif o.perdida %}destructive{% else %}secondary{% endif %}">{{ o.etapa.nome }}</span></td><td>{% include "comercial/_valor.html" %}</td><td>{{ o.ano_referencia }}</td><td>{{ o.responsavel.nome_completo }}</td></tr>{% endwith %}
+  {% empty %}<tr><td colspan="6" class="muted">Nenhuma oportunidade.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Linha do tempo</h2><div class="ui-card-description">Tudo que foi registrado com esta empresa</div></div><div class="ui-card-content">
+  {% for a in timeline %}<div class="ui-tl-item{% if a.origem_registro == 'sistema' or a.origem_registro == 'migracao' %} sistema{% endif %}"><b>{{ a.get_tipo_display }}</b>{% if a.resultado %} · {{ a.get_resultado_display }}{% endif %}{% if a.titulo %}<div>{{ a.titulo }}</div>{% endif %}{% if a.anotacao and a.anotacao != a.titulo %}<div class="muted">{{ a.anotacao }}</div>{% endif %}<div class="muted">{{ a.data_hora|date:"d/m/Y H:i" }} · {{ a.vendedor.nome_completo }}{% if a.oportunidade %} · {{ a.oportunidade.carteira.nome }}{% endif %}</div></div>
+  {% empty %}<p class="muted">Nada registrado ainda.</p>{% endfor %}</div></section>
+{% endblock %}

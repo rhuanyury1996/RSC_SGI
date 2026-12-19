@@ -153,6 +153,10 @@ def mover_etapa(
     if opp.etapa_id == etapa.pk:
         return opp
     anterior = opp.etapa
+    if anterior.tipo != TipoEtapa.ABERTA and etapa.tipo == TipoEtapa.ABERTA and not (
+        (proxima_acao or "").strip() and proxima_acao_data
+    ):
+        raise ValidationError({"proxima_acao": "Para reabrir, informe a nova próxima ação e a data."})
     agora = timezone.now()
     opp.etapa = etapa
     opp.etapa_desde = agora
@@ -184,6 +188,7 @@ def mover_etapa(
         opp.perdida_em = None
         opp.motivo_perda = ""
         opp.descartada_pre_vendas = False
+        opp.valor_final = None
         opp.valor_brl_no_fechamento = None
         opp.taxa_euro_no_fechamento = None
 
@@ -222,6 +227,7 @@ def registrar_atividade(
     material_enviado: bool = False,
     data_hora: datetime | None = None,
     data_prevista: date | None = None,
+    prioridade: str = "normal",
     duracao_min: int | None = None,
     anotacao: str = "",
     titulo: str = "",
@@ -264,6 +270,7 @@ def registrar_atividade(
         tipo=tipo,
         titulo=titulo,
         status=status,
+        prioridade=prioridade,
         resultado=resultado,
         material_enviado=material_enviado,
         data_hora=(data_hora or agora) if concluida else None,
