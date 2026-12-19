@@ -1,0 +1,7 @@
+{% load comercial_fmt %}
+<div class="ui-grid">
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Pipeline em aberto</div><div class="ui-stat">{{ resumo.aberto|brl }}</div><div class="ui-card-description">{{ resumo.qtd }} oportunidades</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Ponderado</div><div class="ui-stat">{{ resumo.ponderado|brl }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Ações atrasadas</div><div class="ui-stat">{{ resumo.atrasadas }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Esfriando (&gt; {{ dias_frio }} dias)</div><div class="ui-stat">{{ resumo.esfriando }}</div></div></div>
+</div>

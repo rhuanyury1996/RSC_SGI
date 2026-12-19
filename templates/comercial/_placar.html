@@ -1,0 +1,9 @@
+{% load comercial_fmt %}
+<div class="ui-grid">
+{% for c in cartoes %}<div class="ui-card"><div class="ui-card-header">
+  <div class="ui-card-description">{{ c.nome }}</div>
+  <div class="ui-stat">{% if c.realizado is None %}—{% elif c.fmt == "pct" %}{{ c.realizado|floatformat:0 }}%{% else %}{{ c.realizado }}{% endif %}
+    <span class="muted" style="font-size:.875rem;font-weight:400">/ {{ c.alvo }}{% if c.fmt == "pct" %}%{% endif %}</span></div>
+  <div class="ui-bar {{ c.cor }}" role="progressbar" aria-valuenow="{{ c.pct|default:0|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ c.pct|default:0|floatformat:0 }}%"></i><b style="left:{{ c.esperado|floatformat:0 }}%" title="Ritmo esperado"></b></div>
+</div></div>{% endfor %}
+</div>

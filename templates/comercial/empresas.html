@@ -1,0 +1,29 @@
+{% extends "comercial/base_central.html" %}
+{% block central_titulo %}Empresas{% endblock %}
+{% block central_conteudo %}
+<form method="get" class="ui-card"><div class="ui-card-content ui-toolbar">
+  <div class="ui-field"><label class="ui-label" for="e-q">Buscar</label><input id="e-q" class="ui-input" type="search" name="q" value="{{ f.q }}" placeholder="Nome ou cidade"></div>
+  <div class="ui-field"><label class="ui-label" for="e-uf">UF</label><select id="e-uf" class="ui-select" name="uf" data-auto style="min-width:6rem"><option value="">Todas</option>{% for uf, nome in ufs %}<option value="{{ uf }}" {% if uf == f.uf %}selected{% endif %}>{{ uf }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="e-dono">Dono</label><select id="e-dono" class="ui-select" name="dono" data-auto><option value="">Todos</option>{% for v in donos %}<option value="{{ v.pk }}" {% if v.pk|stringformat:"s" == f.dono %}selected{% endif %}>{{ v.nome_completo }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="e-st">Status</label><select id="e-st" class="ui-select" name="status" data-auto><option value="">Todos</option>{% for v, l in status_opcoes %}<option value="{{ v }}" {% if v == f.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <label class="ui-check"><input type="checkbox" name="alvo" value="1" data-auto {% if f.alvo %}checked{% endif %}> Só contas-alvo</label>
+  <button class="ui-btn" data-variant="secondary">Filtrar</button>
+</div></form>
+<form method="post" action="{% url 'central_empresas_lote' %}">{% csrf_token %}
+<section class="ui-card">
+  <div class="ui-card-header"><div class="ui-card-description">{{ total }} empresa(s){% if total > 300 %} · mostrando as 300 primeiras{% endif %}</div></div>
+  <div class="ui-card-content ui-toolbar" style="padding-bottom:.5rem">
+    <span class="muted">Ação nas marcadas:</span>
+    {% if eh_gestor %}<select class="ui-select" name="valor_dono"><option value="">(sem dono)</option>{% for v in vendedores %}<option value="{{ v.pk }}">{{ v.nome_completo }}</option>{% endfor %}</select><button class="ui-btn" data-variant="outline" data-size="sm" name="acao" value="dono">Atribuir dono</button>{% endif %}
+    <select class="ui-select" name="valor_status">{% for v, l in status_opcoes %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><button class="ui-btn" data-variant="outline" data-size="sm" name="acao" value="status">Mudar status</button>
+    <button class="ui-btn" data-variant="outline" data-size="sm" name="acao" value="alvo_sim">Marcar conta-alvo</button><button class="ui-btn" data-variant="ghost" data-size="sm" name="acao" value="alvo_nao">Tirar conta-alvo</button>
+  </div>
+  <div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th><input type="checkbox" data-marcar-todos aria-label="Marcar todas"></th><th>Empresa</th><th>Cidade</th><th>Dono</th><th>Status</th><th>Alvo</th></tr></thead><tbody>
+  {% for e in empresas %}<tr><td><input type="checkbox" name="ids" value="{{ e.pk }}" aria-label="Marcar {{ e.nome }}"></td>
+    <td><a href="{% url 'central_empresa_ficha' e.pk %}">{{ e.nome }}</a></td><td>{{ e.cidade }}{% if e.estado %}-{{ e.estado }}{% endif %}</td>
+    <td>{{ e.dono.nome_completo|default:"—" }}</td><td><span class="ui-badge" data-variant="secondary">{{ e.get_status_display }}</span></td>
+    <td>{% if e.conta_alvo %}<span class="ui-badge">alvo{% if e.trimestre_alvo %} {{ e.trimestre_alvo }}{% endif %}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">Nenhuma empresa com esses filtros.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</section></form>
+{% endblock %}

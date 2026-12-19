@@ -72,6 +72,27 @@ class ItemLista(models.Model):
         return self.funis_ativos().first()
 
 
+class StatusConta(models.TextChoices):
+    PROSPECT = "prospect", "Prospect"
+    CLIENTE_ATIVO = "cliente_ativo", "Cliente ativo"
+    INATIVO = "inativo", "Inativo"
+
+
+class PotencialConta(models.TextChoices):
+    A = "A", "A"
+    B = "B", "B"
+    C = "C", "C"
+
+
+class PapelCompra(models.TextChoices):
+    DECISOR = "decisor", "Decisor"
+    TECNICO = "tecnico", "Técnico"
+    COMPRAS = "compras", "Compras"
+    HSE = "hse", "Segurança / HSE"
+    PROCESSOS = "processos", "Engenharia de processos"
+    MANUTENCAO = "manutencao", "Manutenção"
+
+
 class Empresa(models.Model):
     nome = models.CharField("Nome da Empresa", max_length=200)
     site = models.URLField("Site da empresa", blank=True)
@@ -119,6 +140,27 @@ class Empresa(models.Model):
     observacoes = models.TextField("Observações", blank=True)
     ativa = models.BooleanField("Ativa", default=True)
     criado_em = models.DateTimeField(auto_now_add=True)
+    # Central Comercial
+    dono = models.ForeignKey(
+        Funcionario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="contas_comerciais",
+        verbose_name="Dono da conta",
+    )
+    status = models.CharField(
+        "Status da conta", max_length=15, choices=StatusConta.choices, default=StatusConta.PROSPECT
+    )
+    potencial = models.CharField("Potencial", max_length=1, choices=PotencialConta.choices, blank=True)
+    regiao = models.CharField("Região", max_length=15, blank=True, editable=False)
+    codigo_ibge_municipio = models.CharField("Código IBGE do município", max_length=7, blank=True)
+    carteiras_interesse = models.ManyToManyField(
+        "comercial.Carteira", blank=True, related_name="empresas_interessadas", verbose_name="Carteiras de interesse"
+    )
+    conta_alvo = models.BooleanField("Conta-alvo", default=False)
+    trimestre_alvo = models.CharField("Trimestre-alvo", max_length=6, blank=True, help_text="Ex.: 2027T1")
+    atualizado_em = models.DateTimeField("Atualizada em", auto_now=True, null=True)
 
     class Meta:
         verbose_name = "Empresa"
@@ -127,6 +169,12 @@ class Empresa(models.Model):
 
     def __str__(self) -> str:
         return self.nome
+
+    def save(self, *args, **kwargs):
+        from comercial.models import regiao_da_uf
+
+        self.regiao = regiao_da_uf(self.estado)
+        super().save(*args, **kwargs)
 
 
 class Contato(models.Model):
@@ -166,6 +214,9 @@ class Contato(models.Model):
         help_text="Pré-selecionado nas propostas desta empresa.",
     )
     ativo = models.BooleanField("Ativo", default=True)
+    # Central Comercial
+    papel_compra = models.CharField("Papel na compra", max_length=12, choices=PapelCompra.choices, blank=True)
+    linkedin = models.URLField("LinkedIn", blank=True)
 
     class Meta:
         verbose_name = "Contato"

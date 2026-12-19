@@ -91,6 +91,19 @@ class Orcamento(models.Model):
     revisao = models.PositiveSmallIntegerField("Revisão", default=0)
     historico_edicoes = models.JSONField("Histórico de edições", default=list, blank=True)
     atualizado_em = models.DateTimeField(auto_now=True)
+    moeda = models.CharField("Moeda", max_length=3, default="EUR")
+    # Central Comercial
+    oportunidade = models.ForeignKey(
+        "comercial.Oportunidade",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orcamentos_gexcon",
+        verbose_name="Oportunidade",
+    )
+    dado_teste = models.BooleanField(
+        "Dado de teste", default=False, help_text="Fica fora dos indicadores comerciais."
+    )
 
     class Meta:
         verbose_name = "Orçamento GEXCON"
@@ -192,6 +205,18 @@ class OrcamentoRaven(models.Model):
     )
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
+    # Central Comercial
+    oportunidade = models.ForeignKey(
+        "comercial.Oportunidade",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orcamentos_raven",
+        verbose_name="Oportunidade",
+    )
+    dado_teste = models.BooleanField(
+        "Dado de teste", default=False, help_text="Fica fora dos indicadores comerciais."
+    )
 
     class Meta:
         verbose_name = "Orçamento RAVEN"

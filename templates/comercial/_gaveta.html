@@ -1,0 +1,43 @@
+{% load comercial_fmt %}
+<div class="ui-sheet-header">
+  <button type="button" class="ui-btn" data-variant="ghost" data-size="sm" data-fechar-gaveta aria-label="Fechar">✕</button>
+  <span class="ui-badge" data-variant="outline"><span class="ui-dot" style="background:{{ o.carteira.cor }}"></span>{{ o.carteira.nome }}</span>
+  <h2 class="ui-card-title" style="margin-top:.5rem">{{ o.empresa.nome }}</h2>
+  <div class="ui-card-description">{{ o.titulo }}</div>
+</div>
+<div class="ui-sheet-body ui-stack">
+  {% if not editavel %}<p class="ui-alert">Somente leitura: esta oportunidade é de {{ o.responsavel.nome_completo }}. Você pode ver para evitar abordagem dupla.</p>{% endif %}
+  {% if o.revisar_migracao %}<p class="ui-alert">Migrada do CRM antigo: revise a próxima ação e a previsão.</p>{% endif %}
+  <dl class="ui-dl">
+    <div><dt>Valor</dt><dd>{% include "comercial/_valor.html" %}</dd></div>
+    <div><dt>Probabilidade</dt><dd>{{ o.probabilidade_efetiva|pct }}</dd></div>
+    <div><dt>Previsão</dt><dd>{{ o.previsao_fechamento|date:"d/m/Y" }} <span class="muted">(ano {{ o.ano_referencia }})</span></dd></div>
+    <div><dt>Responsável</dt><dd>{{ o.responsavel.nome_completo }}</dd></div>
+    <div><dt>Origem</dt><dd>{{ o.get_origem_display }}</dd></div>
+    <div><dt>Local</dt><dd>{{ o.empresa.cidade }}{% if o.empresa.estado %}-{{ o.empresa.estado }}{% endif %}</dd></div>
+    <div><dt>Último contato</dt><dd>{% if o.ultimo_contato %}{{ o.ultimo_contato|date:"d/m/Y" }}{% else %}nunca{% endif %} <span class="ui-dot {{ semaforo }}"></span></dd></div>
+    <div><dt>Produto</dt><dd>{{ o.produto.nome|default:"—" }}</dd></div>
+  </dl>
+  <div class="ui-field"><label class="ui-label">Etapa</label>
+    <select class="ui-select" style="width:100%" data-mover data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if not editavel %}disabled{% endif %}>
+      {% for e in etapas %}<option value="{{ e.pk }}" data-tipo="{{ e.tipo }}" {% if e.pk == o.etapa_id %}selected{% endif %}>{{ e.get_fase_display }} · {{ e.nome }}</option>{% endfor %}</select></div>
+  {% if o.aberta %}
+  <form method="post" action="{% url 'central_oportunidade_proxima_acao' o.pk %}" data-ajax class="ui-row">
+    <div class="ui-field" style="flex:2"><label class="ui-label">Próxima ação</label><input class="ui-input" name="proxima_acao" value="{{ o.proxima_acao }}" {% if not editavel %}disabled{% endif %}></div>
+    <div class="ui-field"><label class="ui-label">Data</label><input class="ui-input" type="date" name="proxima_acao_data" value="{{ o.proxima_acao_data|date:'Y-m-d' }}" {% if not editavel %}disabled{% endif %}></div>
+    {% if editavel %}<div class="ui-field" style="justify-content:flex-end"><button class="ui-btn" data-variant="secondary">Salvar</button></div>{% endif %}
+    <p class="ui-form-error" role="alert" hidden style="flex-basis:100%"></p>
+  </form>{% endif %}
+  {% if editavel %}<div class="ui-toolbar">
+    <button type="button" class="ui-btn" data-size="sm" data-abrir-dialogo="dlg-registrar" data-oportunidade="{{ o.pk }}" data-tipo="ligacao">Registrar ligação</button>
+    <button type="button" class="ui-btn" data-variant="outline" data-size="sm" data-abrir-dialogo="dlg-registrar" data-oportunidade="{{ o.pk }}" data-tipo="email">E-mail</button>
+    <button type="button" class="ui-btn" data-variant="outline" data-size="sm" data-abrir-dialogo="dlg-registrar" data-oportunidade="{{ o.pk }}" data-tipo="reuniao">Reunião</button>
+    <button type="button" class="ui-btn" data-variant="outline" data-size="sm" data-abrir-dialogo="dlg-proposta" data-oportunidade="{{ o.pk }}">Abrir proposta</button>
+  </div>{% endif %}
+  {% if propostas %}<div><strong>Propostas</strong>{% for pr in propostas %}<div class="ui-tl-item"><b>{{ pr.codigo }}</b> <span class="ui-badge" data-variant="secondary">{{ pr.get_status_display }}</span><div class="muted">{{ pr.titulo }}</div></div>{% endfor %}</div>{% endif %}
+  {% if orcamentos %}<div><strong>Orçamentos vinculados</strong><ul>{% for orc in orcamentos %}<li>{{ orc.numero }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if a_fazer %}<div><strong>A fazer</strong>{% for a in a_fazer %}<div class="ui-tl-item">{{ a }} <span class="muted">· {{ a.data_prevista|date:"d/m" }}{% if a.hora_prevista %} {{ a.hora_prevista|time:"H:i" }}{% endif %}</span></div>{% endfor %}</div>{% endif %}
+  <div><strong>Linha do tempo</strong>
+    {% for a in timeline %}<div class="ui-tl-item{% if a.origem_registro == 'sistema' or a.origem_registro == 'migracao' %} sistema{% endif %}"><b>{{ a.get_tipo_display }}</b>{% if a.resultado %} · {{ a.get_resultado_display }}{% endif %}{% if a.material_enviado %} · material enviado{% endif %}{% if a.titulo %}<div>{{ a.titulo }}</div>{% endif %}{% if a.anotacao and a.anotacao != a.titulo %}<div class="muted">{{ a.anotacao }}</div>{% endif %}<div class="muted">{{ a.data_hora|date:"d/m/Y H:i" }} · {{ a.vendedor.nome_completo }}</div></div>
+    {% empty %}<p class="muted">Nada registrado ainda.</p>{% endfor %}</div>
+</div>

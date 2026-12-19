@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central Comercial · Protótipo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="icon-btn" id="btn-menu" aria-label="Abrir menu">☰</button>
+    <div class="marca">
+      <strong>RSC</strong><span>Central Comercial</span>
+    </div>
+    <div class="topbar-acoes">
+      <label class="ver-como" id="ver-como-box">
+        <span>Entrar como</span>
+        <select id="sel-usuario" aria-label="Usuário do protótipo"></select>
+      </label>
+      <label class="ver-como" id="ver-como-gestor" hidden>
+        <span>Ver como</span>
+        <select id="sel-ver-como" aria-label="Ver a Central como outro vendedor"></select>
+      </label>
+      <button type="button" class="btn btn-claro" id="btn-registrar">+ Registrar atividade</button>
+    </div>
+  </header>
+
+  <div class="faixa-prototipo" role="note">
+    Protótipo com dados fictícios. Nada aqui grava no SGI. <button type="button" id="btn-reset" class="link">Restaurar dados</button>
+  </div>
+
+  <div class="casca">
+    <nav class="lateral" id="lateral" aria-label="Menu da Central">
+      <a href="#" class="voltar" id="link-voltar">← Voltar ao SGI</a>
+      <div id="menu"></div>
+    </nav>
+    <main id="conteudo" tabindex="-1"></main>
+  </div>
+
+  <!-- Gaveta da oportunidade -->
+  <div class="veu" id="veu" hidden></div>
+  <aside class="gaveta" id="gaveta" aria-hidden="true" aria-labelledby="gaveta-titulo" role="dialog"></aside>
+
+  <!-- Modal genérico -->
+  <dialog id="modal" class="modal"></dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

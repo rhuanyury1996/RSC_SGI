@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ titulo }} · SGI RSC{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/central.css' %}">{% endblock %}
+{% block breadcrumb %}Central Comercial{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="central"><section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">{{ titulo }}</h2><div class="ui-card-description">{{ mensagem }}</div></div>
+<div class="ui-card-content"><a class="ui-btn" data-variant="outline" href="{% url 'home' %}">Voltar ao início</a></div></section></div>
+{% endblock %}

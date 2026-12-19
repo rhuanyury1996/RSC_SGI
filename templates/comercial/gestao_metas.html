@@ -1,0 +1,21 @@
+{% extends "comercial/base_central.html" %}
+{% block central_titulo %}Gestão de metas{% endblock %}
+{% block central_conteudo %}
+<p class="muted">Só o gestor. Os vendedores veem o resultado em Meu dia e Metas. Cada alteração fica no histórico (quem e quando) e aparece no admin.</p>
+<form method="post" class="ui-stack">{% csrf_token %}<input type="hidden" name="ano" value="{{ ano }}">
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Metas por vendedor (semana e mês)</h2></div><div class="ui-card-content ui-row">
+{% for c, rotulo, v in campos %}<div class="ui-field"><label class="ui-label" for="{{ c }}">{{ rotulo }}</label><input class="ui-input" id="{{ c }}" name="{{ c }}" inputmode="decimal" value="{{ v|stringformat:'s' }}" style="width:100%"></div>{% endfor %}
+<div class="ui-field"><label class="ui-label" for="taxa_euro">Taxa do euro (R$/€)</label><input class="ui-input" id="taxa_euro" name="taxa_euro" inputmode="decimal" value="{{ params.taxa_euro|stringformat:'s' }}" style="width:100%"></div></div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Probabilidade por etapa (%)</h2></div><div class="ui-card-content ui-row">
+{% for e in etapas %}<div class="ui-field"><label class="ui-label" for="prob_{{ e.pk }}">{{ e.nome }}</label><input class="ui-input" id="prob_{{ e.pk }}" name="prob_{{ e.pk }}" inputmode="decimal" value="{% widthratio e.probabilidade 1 100 %}" style="width:100%"></div>{% endfor %}</div></section>
+<section class="ui-card"><div class="ui-card-header" style="display:flex;justify-content:space-between"><div><h2 class="ui-card-title">Metas anuais e divisão por vendedor</h2><div class="ui-card-description">A divisão de cada meta precisa somar 100%.</div></div>
+<select class="ui-select" aria-label="Ano" onchange="location.search='?ano='+this.value">{% for a in anos %}<option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Meta</th><th>Valor</th><th>Quantidade</th>{% for v in vendedores %}<th>{{ v.nome }} (%)</th>{% endfor %}</tr></thead><tbody>
+{% for l in linhas %}<tr><td><b>{{ l.meta.rotulo }}</b><div class="muted">{{ l.meta.get_moeda_display }}{% if l.meta.quantidade_rotulo %} · {{ l.meta.quantidade_rotulo }}{% endif %}</div></td>
+<td><input class="ui-input" name="valor_{{ l.meta.pk }}" aria-label="Valor de {{ l.meta.rotulo }}" inputmode="decimal" value="{{ l.meta.valor|stringformat:'s' }}" style="width:9rem"></td>
+<td><input class="ui-input" name="qtd_{{ l.meta.pk }}" aria-label="Quantidade de {{ l.meta.rotulo }}" inputmode="numeric" value="{{ l.meta.quantidade|default_if_none:'' }}" style="width:5rem"></td>
+{% for v, pct in l.partes %}<td><input class="ui-input" name="parte_{{ l.meta.pk }}_{{ v.pk }}" aria-label="Parte de {{ v.nome }} em {{ l.meta.rotulo }}" inputmode="decimal" value="{{ pct|stringformat:'s' }}" style="width:5rem"></td>{% endfor %}</tr>
+{% empty %}<tr><td class="muted">Nenhuma meta em {{ ano }}.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<div><button class="ui-btn">Salvar metas</button> <a class="ui-btn" data-variant="outline" href="{% url 'central_metas' %}?ano={{ ano }}">Cancelar</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "comercial/base_central.html" %}
+{% load comercial_fmt %}
+{% block central_titulo %}Carteira{% endblock %}
+{% block central_conteudo %}
+<form method="get" class="ui-card" id="form-filtros"><div class="ui-card-content ui-toolbar">
+  <div class="ui-field"><label class="ui-label" for="f-q">Buscar</label><input id="f-q" class="ui-input" type="search" name="q" value="{{ f.q }}" placeholder="Empresa" style="width:11rem"></div>
+  <div class="ui-field"><label class="ui-label" for="f-ano">Ano</label><select id="f-ano" name="ano" class="ui-select" data-auto><option value="">Todos</option>{% for a in anos %}<option value="{{ a }}" {% if a|stringformat:"s" == f.ano %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="f-cart">Carteira</label><select id="f-cart" name="carteira" class="ui-select" data-auto><option value="">Todas</option>{% for c in carteiras %}<option value="{{ c.pk }}" {% if c.pk|stringformat:"s" == f.carteira %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="f-etapa">Etapa</label><select id="f-etapa" name="etapa" class="ui-select" data-auto><option value="">Todas</option>{% for e in etapas %}<option value="{{ e.pk }}" {% if e.pk|stringformat:"s" == f.etapa %}selected{% endif %}>{{ e.nome }}</option>{% endfor %}</select></div>
+  {% if eh_gestor %}<div class="ui-field"><label class="ui-label" for="f-resp">Vendedor</label><select id="f-resp" name="resp" class="ui-select" data-auto><option value="">Todos</option>{% for v in vendedores %}<option value="{{ v.pk }}" {% if v.pk|stringformat:"s" == f.resp %}selected{% endif %}>{{ v.nome_completo }}</option>{% endfor %}</select></div>
+  {% else %}<div class="ui-field"><label class="ui-label" for="f-esc">Mostrar</label><select id="f-esc" name="escopo" class="ui-select" data-auto><option value="minhas" {% if f.escopo == "minhas" %}selected{% endif %}>Minhas</option><option value="todas" {% if f.escopo == "todas" %}selected{% endif %}>Todas (leitura)</option></select></div>{% endif %}
+  <div class="ui-tabs-list" role="group" aria-label="Visão"><button class="ui-tabs-trigger" name="vis" value="quadro" data-state="{% if f.vis == 'quadro' %}active{% else %}inactive{% endif %}">Quadro</button><button class="ui-tabs-trigger" name="vis" value="lista" data-state="{% if f.vis == 'lista' %}active{% else %}inactive{% endif %}">Lista</button></div>
+  <span style="margin-left:auto;display:flex;gap:.5rem">
+    <a class="ui-btn" data-variant="outline" href="{% url 'central_carteira_exportar' %}?{{ request.GET.urlencode }}">Exportar Excel</a>
+    <button type="button" class="ui-btn" data-abrir-dialogo="dlg-nova-opp">+ Nova oportunidade</button></span>
+</div></form>
+{% include "comercial/_resumo.html" %}
+
+{% if f.vis == "quadro" %}
+<div class="ui-kanban">
+  {% for c in colunas %}<section class="ui-kcol" data-etapa="{{ c.etapa.pk }}" data-tipo="{{ c.etapa.tipo }}" aria-label="{{ c.etapa.nome }}">
+    <header><strong>{{ c.etapa.nome }}</strong><span class="muted">{{ c.itens|length }}</span></header>
+    <div class="muted" style="font-size:.75rem">{{ c.etapa.get_fase_display }} · {{ c.etapa.probabilidade|pct }}</div>
+    <div class="ui-stat" style="font-size:1rem">{{ c.soma|brl }}</div>
+    {% for item in c.itens %}{% with o=item.opp %}
+    <article class="ui-kcard{% if not item.editavel %} leitura{% endif %}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="ui-badge" data-variant="outline"><span class="ui-dot" style="background:{{ o.carteira.cor }}"></span>{{ o.carteira.nome }}</span>{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</div>
+      <strong>{{ o.empresa.nome }}</strong>
+      <div class="muted">{{ o.produto.nome|default:"—" }}{% if o.empresa.estado %} · {{ o.empresa.cidade }}-{{ o.empresa.estado }}{% endif %}</div>
+      <div class="ui-stat" style="font-size:1rem">{% include "comercial/_valor.html" %}</div>
+      {% if o.aberta %}<div class="muted {% if o.proxima_acao_data < hoje_data %}vencida{% endif %}">{{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}</div>{% elif o.perdida %}<div class="muted">Motivo: {{ o.get_motivo_perda_display|default:"—" }}</div>{% else %}<div class="muted">Valor final fechado</div>{% endif %}
+      <div class="muted" style="font-size:.75rem">{{ o.responsavel.nome }} · {{ o.probabilidade_efetiva|pct }}</div>
+      {% if item.editavel %}<select class="ui-select" style="width:100%" data-mover data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" aria-label="Mudar etapa de {{ o.empresa.nome }}">{% for e in etapas %}<option value="{{ e.pk }}" data-tipo="{{ e.tipo }}" {% if e.pk == o.etapa_id %}selected{% endif %}>{{ e.nome }}</option>{% endfor %}</select>{% endif %}
+    </article>{% endwith %}{% empty %}<p class="muted" style="font-size:.8rem">Sem oportunidades.</p>{% endfor %}
+  </section>{% endfor %}
+</div>
+{% else %}
+<section class="ui-card"><div class="ui-card-content flush"><div class="ui-table-container">
+  <table class="ui-table"><thead><tr><th></th><th>Empresa</th><th>Carteira</th><th>Etapa</th><th>Valor</th><th>Previsão</th><th>Próxima ação</th><th>Responsável</th></tr></thead><tbody>
+  {% for item in itens %}{% with o=item.opp %}<tr data-gaveta="{{ o.pk }}" style="cursor:pointer" tabindex="0">
+    <td>{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</td>
+    <td>{{ o.empresa.nome }}{% if o.revisar_migracao %} <span class="ui-badge" data-variant="outline" title="Migrada do CRM antigo: revisar">revisar</span>{% endif %}</td>
+    <td>{{ o.carteira.nome }}</td><td><span class="ui-badge" data-variant="{% if o.ganha %}default{% elif o.perdida %}destructive{% else %}secondary{% endif %}">{{ o.etapa.nome }}</span></td>
+    <td>{% include "comercial/_valor.html" %}</td>
+    <td>{{ o.previsao_fechamento|date:"d/m/Y" }}</td>
+    <td>{% if o.aberta %}{{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}{% else %}—{% endif %}</td>
+    <td>{{ o.responsavel.nome_completo }}</td></tr>{% endwith %}
+  {% empty %}<tr><td colspan="8" class="muted">Nenhuma oportunidade com esses filtros.</td></tr>{% endfor %}
+  </tbody></table>
+</div></div></section>
+{% endif %}
+{% endblock %}

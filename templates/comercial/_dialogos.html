@@ -1,0 +1,86 @@
+{{ resultados_por_tipo|json_script:"res-tipo" }}
+<div class="ui-overlay" id="gaveta-veu" hidden></div>
+<aside class="ui-sheet" id="gaveta" aria-hidden="true" aria-label="Oportunidade" data-url="{% url 'central_gaveta' 0 %}"></aside>
+
+<dialog class="ui-dialog" id="dlg-registrar" aria-labelledby="dlg-registrar-t">
+  <form method="post" action="{% url 'central_atividade_registrar' %}" data-ajax>
+    <h2 class="ui-card-title" id="dlg-registrar-t">Registrar atividade <span class="muted" id="cron"></span></h2>
+    <div class="ui-field"><span class="ui-label">Tipo</span>
+      <div class="ui-chips">{% for v, l in tipos_registro %}<label class="ui-chip"><input type="radio" name="tipo" value="{{ v }}" {% if v == "ligacao" %}checked{% endif %}>{{ l }}</label>{% endfor %}</div></div>
+    <div class="ui-field"><label class="ui-label" for="reg-opp">Oportunidade</label>
+      <select class="ui-select" id="reg-opp" name="oportunidade" style="width:100%"><option value="">Sem oportunidade (só a empresa)</option>{% for o in opps_abertas %}<option value="{{ o.pk }}">{{ o.empresa.nome }} · {{ o.carteira.nome }}</option>{% endfor %}</select></div>
+    <div class="ui-field" data-bloco="empresa"><label class="ui-label" for="reg-emp">Empresa</label>
+      <select class="ui-select" id="reg-emp" name="empresa" style="width:100%">{% for e in empresas_todas %}<option value="{{ e.pk }}">{{ e.nome }}</option>{% endfor %}</select></div>
+    <div class="ui-field"><span class="ui-label">Situação</span>
+      <div class="ui-chips"><label class="ui-chip"><input type="radio" name="status" value="concluida" checked>Já feita</label><label class="ui-chip"><input type="radio" name="status" value="a_fazer">Agendar (a fazer)</label></div></div>
+    <div class="ui-field" data-bloco="resultado"><span class="ui-label">Resultado</span><div class="ui-chips" data-resultados></div></div>
+    <label class="ui-check" data-bloco="material"><input type="checkbox" name="material"> Material enviado</label>
+    <div class="ui-field" data-bloco="reuniao" hidden><label class="ui-label">Data e hora da reunião</label><input class="ui-input" type="datetime-local" name="data_reuniao"></div>
+    <div class="ui-row" data-bloco="afazer" hidden>
+      <div class="ui-field" style="flex:2"><label class="ui-label">O que fazer</label><input class="ui-input" name="titulo"></div>
+      <div class="ui-field"><label class="ui-label">Data prevista</label><input class="ui-input" type="date" name="data_prevista" value="{{ hoje_iso }}"></div>
+      <div class="ui-field"><label class="ui-label">Prioridade</label><select class="ui-select" name="prioridade"><option value="normal">Normal</option><option value="alta">Alta</option><option value="urgente">Urgente</option><option value="baixa">Baixa</option></select></div></div>
+    <div class="ui-field"><label class="ui-label">Anotação</label><textarea class="ui-input" name="anotacao" rows="2" style="height:auto"></textarea></div>
+    <div class="ui-row" data-bloco="proximo">
+      <div class="ui-field" style="flex:2"><label class="ui-label">Próximo passo</label><input class="ui-input" name="proxima_acao" placeholder="Obrigatório em oportunidade aberta"></div>
+      <div class="ui-field"><label class="ui-label">Data</label><input class="ui-input" type="date" name="proxima_acao_data" min="{{ hoje_iso }}"></div></div>
+    <p class="ui-form-error" role="alert" hidden></p>
+    <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn">Registrar</button></div>
+  </form>
+</dialog>
+
+<dialog class="ui-dialog" id="dlg-nova-opp" aria-labelledby="dlg-nova-t">
+  <form method="post" action="{% url 'central_oportunidade_nova' %}" data-ajax>
+    <h2 class="ui-card-title" id="dlg-nova-t">Nova oportunidade</h2>
+    <div class="ui-field"><label class="ui-label">Empresa</label><select class="ui-select" name="empresa" style="width:100%">{% for e in empresas_todas %}<option value="{{ e.pk }}">{{ e.nome }}</option>{% endfor %}</select></div>
+    <div class="ui-row">
+      <div class="ui-field"><label class="ui-label">Carteira</label><select class="ui-select" name="carteira" data-filtra-produto>{% for c in carteiras %}<option value="{{ c.pk }}">{{ c.nome }}</option>{% endfor %}</select></div>
+      <div class="ui-field"><label class="ui-label">Produto</label><select class="ui-select" name="produto"><option value="">—</option>{% for p in produtos %}<option value="{{ p.pk }}" data-carteira="{{ p.carteira_id }}">{{ p.nome }}</option>{% endfor %}</select></div></div>
+    <div class="ui-row">
+      <div class="ui-field"><label class="ui-label">Valor</label><input class="ui-input" name="valor" inputmode="decimal" placeholder="0,00"></div>
+      <div class="ui-field"><label class="ui-label">Previsão de fechamento</label><input class="ui-input" type="date" name="previsao_fechamento" min="{{ hoje_iso }}"></div></div>
+    <div class="ui-row">
+      <div class="ui-field"><label class="ui-label">Origem</label><select class="ui-select" name="origem">{% for v, l in origens %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      {% if eh_gestor %}<div class="ui-field"><label class="ui-label">Responsável</label><select class="ui-select" name="responsavel">{% for v in vendedores %}<option value="{{ v.pk }}">{{ v.nome_completo }}</option>{% endfor %}</select></div>{% endif %}</div>
+    <div class="ui-row"><div class="ui-field" style="flex:2"><label class="ui-label">Próxima ação</label><input class="ui-input" name="proxima_acao"></div>
+      <div class="ui-field"><label class="ui-label">Data</label><input class="ui-input" type="date" name="proxima_acao_data" min="{{ hoje_iso }}"></div></div>
+    <p class="ui-form-error" role="alert" hidden></p>
+    <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn">Criar</button></div>
+  </form>
+</dialog>
+
+<dialog class="ui-dialog" id="dlg-perda"><form method="post" data-ajax>
+  <h2 class="ui-card-title">Marcar como perdida</h2><input type="hidden" name="etapa"><input type="hidden" name="status">
+  <div class="ui-field"><label class="ui-label">Motivo da perda (obrigatório)</label><select class="ui-select" name="motivo_perda" style="width:100%"><option value="">Escolha…</option>{% for v, l in motivos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label">Detalhe</label><textarea class="ui-input" name="detalhe_perda" rows="2" style="height:auto"></textarea></div>
+  <p class="ui-form-error" role="alert" hidden></p>
+  <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn" data-variant="destructive">Marcar como perdida</button></div></form></dialog>
+
+<dialog class="ui-dialog" id="dlg-ganha"><form method="post" data-ajax>
+  <h2 class="ui-card-title">Marcar como ganha</h2><input type="hidden" name="etapa"><input type="hidden" name="status">
+  <div class="ui-field"><label class="ui-label">Valor final fechado, já com desconto (obrigatório)</label><input class="ui-input" name="valor_final" inputmode="decimal" placeholder="0,00"></div>
+  <p class="muted">É este valor que conta nas metas e nas vendas do ano.</p>
+  <p class="ui-form-error" role="alert" hidden></p>
+  <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn">Marcar como ganha</button></div></form></dialog>
+
+<dialog class="ui-dialog" id="dlg-reabrir"><form method="post" data-ajax>
+  <h2 class="ui-card-title">Reabrir oportunidade</h2><input type="hidden" name="etapa">
+  <p class="muted">Oportunidade aberta precisa de próxima ação e data.</p>
+  <div class="ui-row"><div class="ui-field" style="flex:2"><label class="ui-label">Próxima ação</label><input class="ui-input" name="proxima_acao"></div>
+    <div class="ui-field"><label class="ui-label">Data</label><input class="ui-input" type="date" name="proxima_acao_data" min="{{ hoje_iso }}"></div></div>
+  <p class="ui-form-error" role="alert" hidden></p>
+  <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn">Reabrir</button></div></form></dialog>
+
+<dialog class="ui-dialog" id="dlg-proposta" aria-labelledby="dlg-proposta-t">
+  <form method="post" action="{% url 'central_proposta_abrir' %}" data-ajax data-previa="{% url 'central_proposta_previa' %}">
+    <h2 class="ui-card-title" id="dlg-proposta-t">Abrir proposta</h2>
+    <div class="ui-field"><label class="ui-label" for="prop-opp">Oportunidade</label>
+      <select class="ui-select" id="prop-opp" name="oportunidade" style="width:100%"><option value="">Escolha…</option>{% for o in opps_abertas %}<option value="{{ o.pk }}">{{ o.empresa.nome }} · {{ o.carteira.nome }}</option>{% endfor %}</select></div>
+    <div class="ui-row">
+      <div class="ui-field"><label class="ui-label" for="prop-tipo">Tipo</label><select class="ui-select" id="prop-tipo" name="tipo">{% for v, l in tipos_proposta %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="ui-field" style="flex:2"><label class="ui-label" for="prop-serv">Serviço</label><input class="ui-input" id="prop-serv" name="servico" placeholder="Padrão: produto da oportunidade"></div></div>
+    <div class="ui-alert" aria-live="polite"><span class="muted">Número que será reservado</span><br><b id="prop-previa">escolha a oportunidade</b></div>
+    <p class="ui-form-error" role="alert" hidden></p>
+    <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn">Reservar número</button></div>
+  </form>
+</dialog>

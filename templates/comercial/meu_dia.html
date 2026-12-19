@@ -1,0 +1,19 @@
+{% extends "comercial/base_central.html" %}
+{% block central_titulo %}Meu dia{% endblock %}
+{% block central_conteudo %}
+<p class="muted">{{ hoje|date:"l, d \d\e F \d\e Y" }}{% if funcionario %} · {{ funcionario.nome_completo }}{% endif %}</p>
+{% if semana %}<h2 class="ui-card-title">Placar da semana</h2>{% include "comercial/_placar.html" with cartoes=semana %}{% endif %}
+{% include "comercial/_resumo.html" %}
+<section class="ui-card">
+  <div class="ui-card-header"><h2 class="ui-card-title">Follow-ups de hoje e atrasados</h2><div class="ui-card-description">{{ followups|length }} para fazer</div></div>
+  <div class="ui-card-content flush">
+  {% if followups %}<div class="ui-table-container"><table class="ui-table"><thead><tr><th></th><th>Empresa</th><th>Carteira</th><th>Próxima ação</th><th>Data</th></tr></thead><tbody>
+  {% for item in followups %}<tr>
+    <td><span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span></td>
+    <td>{{ item.opp.empresa.nome }}</td><td>{{ item.opp.carteira.nome }}</td><td>{{ item.opp.proxima_acao }}</td>
+    <td>{{ item.opp.proxima_acao_data|date:"d/m/Y" }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="muted" style="padding:0 1.5rem">Nenhum follow-up para hoje.</p>{% endif %}
+  </div>
+</section>
+<p class="muted"><a href="{% url 'central_metas' %}">Ver todas as metas</a> · A fila de prospecção entra na Fase 6.</p>
+{% endblock %}
