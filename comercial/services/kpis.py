@@ -16,7 +16,7 @@ from django.utils import timezone
 from apontamentos.services import feriados_nacionais_nomeados
 
 from ..models import (
-    AtividadeComercial, DesdobramentoMeta, Fase, Meta, Moeda, Oportunidade, OrigemRegistro,
+    AtividadeComercial, DesdobramentoMeta, Fase, Meta, MetaAtividade, Moeda, Oportunidade, OrigemRegistro,
     ParametroComercial, RegraMeta, ResultadoAtividade, StatusAtividade, TipoAtividade, TipoEtapa,
 )
 
@@ -114,25 +114,27 @@ def _contagens(vendedor, ini: date, fim: date) -> dict:
     )
 
 
-def placar_semana(vendedor, hoje: date | None = None, params: ParametroComercial | None = None) -> list[dict]:
-    hoje, p = hoje or timezone.localdate(), params or ParametroComercial.atual()
+def placar_semana(vendedor, hoje: date | None = None) -> list[dict]:
+    hoje = hoje or timezone.localdate()
+    p = MetaAtividade.em(semana_de(hoje)[0])  # a meta da época, não a de hoje
     c, e = _contagens(vendedor, *semana_de(hoje)), ritmo("semana", hoje)
     return [
-        _cartao("Ligações", c["ligacoes"], p.meta_semana_ligacoes, e),
-        _cartao("Materiais enviados", _pct(c["com_material"], c["ligacoes"]), p.meta_semana_materiais_pct, e, "pct"),
-        _cartao("Reuniões agendadas", c["agendadas"], p.meta_semana_reunioes, e),
-        _cartao("Follow-ups", c["followups"], p.meta_semana_followups, e),
-        _cartao("Propostas emitidas", c["propostas"], p.meta_semana_propostas, e),
+        _cartao("Ligações", c["ligacoes"], p.ligacoes, e),
+        _cartao("Materiais enviados", _pct(c["com_material"], c["ligacoes"]), p.materiais_pct, e, "pct"),
+        _cartao("Reuniões agendadas", c["agendadas"], p.reunioes, e),
+        _cartao("Follow-ups", c["followups"], p.followups, e),
+        _cartao("Propostas emitidas", c["propostas"], p.propostas_semana, e),
     ]
 
 
-def placar_mes(vendedor, hoje: date | None = None, params: ParametroComercial | None = None) -> list[dict]:
-    hoje, p = hoje or timezone.localdate(), params or ParametroComercial.atual()
+def placar_mes(vendedor, hoje: date | None = None) -> list[dict]:
+    hoje = hoje or timezone.localdate()
+    p = MetaAtividade.em(mes_de(hoje)[0])
     c, e = _contagens(vendedor, *mes_de(hoje)), ritmo("mes", hoje)
     return [
-        _cartao("Propostas no mês", c["propostas"], p.meta_mes_propostas, e),
-        _cartao("No-show (máximo)", _pct(c["faltas"], c["realizadas"] + c["faltas"]), p.meta_mes_noshow_max_pct, e, "pct", menor_melhor=True),
-        _cartao("Solicitação de proposta (mínimo)", _pct(c["pediram"], c["realizadas"]), p.meta_mes_solicitacao_min_pct, e, "pct"),
+        _cartao("Propostas no mês", c["propostas"], p.propostas_mes, e),
+        _cartao("No-show (máximo)", _pct(c["faltas"], c["realizadas"] + c["faltas"]), p.noshow_max_pct, e, "pct", menor_melhor=True),
+        _cartao("Solicitação de proposta (mínimo)", _pct(c["pediram"], c["realizadas"]), p.solicitacao_min_pct, e, "pct"),
     ]
 
 
@@ -185,5 +187,4 @@ def metas_anuais(ano: int, vendedor=None, hoje: date | None = None, taxa: Decima
 
 def grade_equipe(vendedores, hoje: date | None = None) -> list[dict]:
     hoje = hoje or timezone.localdate()
-    p = ParametroComercial.atual()
-    return [{"vendedor": v, "semana": placar_semana(v, hoje, p), "mes": placar_mes(v, hoje, p)} for v in vendedores]
+    return [{"vendedor": v, "semana": placar_semana(v, hoje), "mes": placar_mes(v, hoje)} for v in vendedores]

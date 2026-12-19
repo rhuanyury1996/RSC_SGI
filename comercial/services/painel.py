@@ -15,7 +15,7 @@ from django.utils import timezone
 from crm.models import Empresa
 
 from ..models import (
-    AtividadeComercial, MotivoPerda, Oportunidade, Origem, ParametroComercial, StatusAtividade,
+    AtividadeComercial, MetaAtividade, MotivoPerda, Oportunidade, Origem, ParametroComercial, StatusAtividade,
     TipoAtividade, TipoEtapa,
 )
 from ..migracao import UF_REGIAO
@@ -123,8 +123,10 @@ def ligacoes_por_semana(vendedores, hoje: date, semanas: int = 8) -> dict:
     for r in qs.annotate(sem=TruncWeek("data_hora")).values("vendedor_id", "sem").annotate(n=Count("id")):
         contagem[(r["vendedor_id"], r["sem"].date())] = r["n"]
     semanas_ini = [inicio + timedelta(weeks=i) for i in range(semanas)]
-    return {"semanas": semanas_ini, "meta": ParametroComercial.atual().meta_semana_ligacoes,
-            "linhas": [(v, [contagem.get((v.pk, s), 0) for s in semanas_ini]) for v in vendedores]}
+    metas = [MetaAtividade.em(s).ligacoes for s in semanas_ini]  # cada semana contra a meta da época
+    return {"semanas": list(zip(semanas_ini, metas)),
+            "linhas": [(v, [(n, m, "verde" if n >= m else "amarelo" if n * 5 >= m * 4 else "vermelho")
+                                  for n, m in ((contagem.get((v.pk, s), 0), m) for s, m in zip(semanas_ini, metas))]) for v in vendedores]}
 
 
 def funil(vendedor, ini: date, fim: date) -> list[dict]:

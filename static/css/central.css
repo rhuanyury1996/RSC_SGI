@@ -162,3 +162,36 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
   background: color-mix(in srgb, #2563eb calc(var(--n) * 18%), #fff); }
 .central .ui-uf span { font-size: .6875rem; color: color-mix(in srgb, var(--foreground) 70%, transparent); }
 .central .ui-uf[data-sel="1"] { outline: 2px solid var(--foreground); }
+
+/* Formulários em grade (Gestão de metas) */
+.central .ui-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem 1.25rem; }
+.central .ui-form-grid .ui-field, .central .ui-toolbar .ui-field { display: grid; gap: .5rem; align-content: start; }
+.central .ui-field .ui-label { font-size: .875rem; font-weight: 500; line-height: 1.25; }
+.central .ui-form-grid .ui-input { width: 100%; }
+.central .ui-group-title { margin-bottom: .75rem; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); }
+.central .ui-card-footer { display: flex; justify-content: flex-end; gap: .5rem; padding: 0 1.5rem 1.5rem; }
+.central .ui-card > form + .ui-card-content, .central .ui-card > .ui-card-content.flush { padding-top: 0; }
+
+/* Tela de configurações (Gestão de metas): painéis com uma meta por linha */
+.central .ui-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.central .ui-inline-field { display: flex; align-items: center; gap: .5rem; }
+.central .ui-inline-field .ui-label { white-space: nowrap; color: var(--muted-foreground); }
+.central .ui-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
+.central .ui-panel { border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1.25rem .25rem; background: var(--card); }
+.central .ui-panel .ui-group-title { margin: .25rem 0 .25rem; }
+.central .ui-setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--border); }
+.central .ui-group-title + .ui-setting { border-top: 0; }
+.central .ui-setting label { display: grid; gap: .125rem; cursor: pointer; }
+.central .ui-setting-title { display: block; font-size: .875rem; font-weight: 500; color: var(--foreground); }
+.central .ui-setting-hint { display: block; font-size: .8125rem; color: var(--muted-foreground); }
+.central .ui-addon { display: inline-flex; align-items: stretch; flex: none; }
+.central .ui-addon .ui-input { width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.central .ui-addon > span { display: inline-flex; align-items: center; min-width: 2.75rem; justify-content: center; padding: 0 .625rem; border: 1px solid var(--border); background: var(--muted); color: var(--muted-foreground); font-size: .8125rem; }
+.central .ui-addon > .ui-input:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.central .ui-addon > span:last-child { border-left: 0; border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0; }
+.central .ui-addon > span.pre { border-right: 0; border-radius: calc(var(--radius) - 2px) 0 0 calc(var(--radius) - 2px); min-width: 2.25rem; }
+.central .ui-addon > span.pre + .ui-input { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.central .ui-details { border-top: 1px solid var(--border); }
+.central .ui-details > summary { padding: 1rem 1.5rem; cursor: pointer; font-size: .875rem; font-weight: 500; color: var(--muted-foreground); list-style: revert; }
+.central .ui-details > summary:hover { color: var(--foreground); }
+.central .ui-table-form td { vertical-align: middle; }

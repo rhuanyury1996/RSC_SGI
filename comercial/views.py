@@ -17,7 +17,7 @@ from funcionarios.models import Funcionario
 
 from .migracao import GRUPO_VENDEDOR, UF_REGIAO
 from .models import (
-    DesdobramentoMeta, Meta, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
+    DesdobramentoMeta, Meta, MetaAtividade, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
@@ -384,14 +384,6 @@ def contatos_lote(request):
     pulou = len(alvos) - len(ok)
     messages.success(request, f"{len(ok)} contato(s) atualizado(s)." + (f" {pulou} ignorado(s): a conta não é sua." if pulou else ""))
     return redirect(request.META.get("HTTP_REFERER") or "central_contatos")
-CAMPOS_PARAMETROS = (
-    ("meta_semana_ligacoes", "Ligações por semana"), ("meta_semana_materiais_pct", "Materiais enviados (% das ligações)"),
-    ("meta_semana_reunioes", "Reuniões agendadas por semana"), ("meta_semana_followups", "Follow-ups por semana"),
-    ("meta_semana_propostas", "Propostas por semana"), ("meta_mes_propostas", "Propostas por mês"),
-    ("meta_mes_noshow_max_pct", "No-show máximo (%)"), ("meta_mes_solicitacao_min_pct", "Solicitação de proposta mínima (%)"),
-    ("semaforo_verde_ate_dias", "Semáforo verde até (dias)"), ("semaforo_amarelo_ate_dias", "Semáforo amarelo até (dias)"),
-    ("desconto_aprovacao_pct", "Desconto que exige aprovação (%)"),
-)
 
 
 def _vendedores_comerciais():
@@ -421,53 +413,105 @@ def _num(txt, inteiro=False):
     return int(v) if inteiro else v
 
 
-@gestor_required
-def gestao_metas(request):
-    vendedores = list(_vendedores_comerciais())
-    anos = kpis.anos_com_meta()
-    ano = int(request.GET.get("ano") or request.POST.get("ano") or 0) or kpis.ano_padrao() or timezone.localdate().year
-    params = ParametroComercial.atual()
-    etapas = list(EtapaFunil.objects.filter(carteira__isnull=True, tipo=TipoEtapa.ABERTA, ativa=True))
-    if request.method == "POST":
-        p, erros = request.POST, []
-        try:
-            novos = {c: _num(p.get(c), inteiro=not c.endswith("_pct") or c.startswith("meta_")) for c, _ in CAMPOS_PARAMETROS}
-            if novos["semaforo_verde_ate_dias"] >= novos["semaforo_amarelo_ate_dias"]:
-                erros.append("O limite do verde precisa ser menor que o do amarelo.")
-            probs = {e.pk: _num(p.get(f"prob_{e.pk}")) / 100 for e in etapas}
-            if any(not 0 <= v <= 1 for v in probs.values()):
-                erros.append("A probabilidade de cada etapa fica entre 0% e 100%.")
-            taxa = _num(p.get("taxa_euro"))
-            linhas = []
-            for m in Meta.objects.filter(ano=ano):
-                partes = {v.pk: _num(p.get(f"parte_{m.pk}_{v.pk}") or "0") for v in vendedores}
-                if abs(sum(partes.values()) - 100) >= Decimal("0.01"):
-                    erros.append(f"A divisão de \"{m.rotulo}\" soma {sum(partes.values())}%: precisa dar 100%.")
-                linhas.append((m, _num(p.get(f"valor_{m.pk}")), p.get(f"qtd_{m.pk}", "").strip(), partes))
-        except (ValidationError, ValueError):
-            erros.append("Há um número inválido no formulário.")
+# (campo, rótulo, explicação, unidade)
+CAMPOS_SEMANA = (
+    ("ligacoes", "Ligações", "feitas na semana", "/sem"),
+    ("materiais_pct", "Materiais enviados", "em % das ligações", "%"),
+    ("reunioes", "Reuniões agendadas", "por ligação ou criadas à mão", "/sem"),
+    ("followups", "Follow-ups", "contatos em negociação", "/sem"),
+    ("propostas_semana", "Propostas emitidas", "na semana", "/sem"),
+)
+CAMPOS_MES = (
+    ("propostas_mes", "Propostas emitidas", "no mês", "/mês"),
+    ("noshow_max_pct", "No-show máximo", "reuniões em que o cliente faltou", "%"),
+    ("solicitacao_min_pct", "Pedido de proposta mínimo", "em % das reuniões realizadas", "%"),
+)
+CAMPOS_GERAIS = (
+    ("semaforo_verde_ate_dias", "Semáforo verde", "até quantos dias sem contato", "dias"),
+    ("semaforo_amarelo_ate_dias", "Semáforo amarelo", "acima disso fica vermelho", "dias"),
+    ("desconto_aprovacao_pct", "Desconto com aprovação", "acima disso o gestor aprova", "%"),
+    ("taxa_euro", "Taxa do euro", "reais por euro", "R$"),
+)
+
+
+def _mes(txt, padrao):
+    try:
+        y, m = (txt or "").split("-")
+        return date(int(y), int(m), 1)
+    except ValueError:
+        return padrao
+
+
+def _salvar_metas(request, params, etapas, vendedores, ano, mes):
+    """Grava a seção enviada (atividade, gerais ou anuais). Devolve a lista de erros; vazia = gravou."""
+    p, acao, erros = request.POST, request.POST.get("acao"), []
+    if acao == "atividade":
+        valores = {c: _num(p.get(c), inteiro=True) for c, *_ in CAMPOS_SEMANA + CAMPOS_MES}
+        if any(valores[c] > 100 for c in ("materiais_pct", "noshow_max_pct", "solicitacao_min_pct")):
+            return ["Os percentuais ficam entre 0 e 100."]
+        MetaAtividade.objects.update_or_create(vigencia=mes, defaults=valores)
+    elif acao == "gerais":
+        novos = {c: _num(p.get(c), inteiro=c.endswith("_dias")) for c, *_ in CAMPOS_GERAIS}
+        if novos["semaforo_verde_ate_dias"] >= novos["semaforo_amarelo_ate_dias"]:
+            erros.append("O limite do verde precisa ser menor que o do amarelo.")
+        probs = {e.pk: _num(p.get(f"prob_{e.pk}")) / 100 for e in etapas}
+        if any(not 0 <= v <= 1 for v in probs.values()):
+            erros.append("A probabilidade de cada etapa fica entre 0% e 100%.")
         if not erros:
             with transaction.atomic():
                 for c, v in novos.items():
                     setattr(params, c, v)
-                params.taxa_euro = taxa
                 params.save()
                 for e in etapas:
                     EtapaFunil.objects.filter(pk=e.pk).update(probabilidade=probs[e.pk])
+    elif acao == "anuais":
+        linhas = []
+        for m in Meta.objects.filter(ano=ano):
+            partes = {v.pk: _num(p.get(f"parte_{m.pk}_{v.pk}")) for v in vendedores}
+            if abs(sum(partes.values()) - 100) >= Decimal("0.01"):
+                erros.append(f"A divisão de \"{m.rotulo}\" soma {sum(partes.values())}%: precisa dar 100%.")
+            qtd = p.get(f"qtd_{m.pk}", "").strip()
+            linhas.append((m, _num(p.get(f"valor_{m.pk}")), int(qtd) if qtd else None, partes))
+        if not erros:
+            with transaction.atomic():
                 for m, valor, qtd, partes in linhas:
-                    m.valor, m.quantidade = valor, int(qtd) if qtd else None
+                    m.valor, m.quantidade = valor, qtd
                     m.save()
                     for vid, pct in partes.items():
                         DesdobramentoMeta.objects.update_or_create(meta=m, vendedor_id=vid, defaults={"percentual": pct})
+    else:
+        erros.append("Ação desconhecida.")
+    return erros
+
+
+@gestor_required
+def gestao_metas(request):
+    vendedores = list(_vendedores_comerciais())
+    hoje = timezone.localdate()
+    ano = int(request.POST.get("ano") or request.GET.get("ano") or 0) or kpis.ano_padrao() or hoje.year
+    mes = _mes(request.POST.get("mes") or request.GET.get("mes"), hoje.replace(day=1))
+    params = ParametroComercial.atual()
+    etapas = list(EtapaFunil.objects.filter(carteira__isnull=True, tipo=TipoEtapa.ABERTA, ativa=True))
+    if request.method == "POST":
+        try:
+            erros = _salvar_metas(request, params, etapas, vendedores, ano, mes)
+        except (ValidationError, ValueError):
+            erros = ["Há um número inválido no formulário."]
+        if not erros:
             messages.success(request, "Metas salvas. O histórico guarda quem mudou e quando.")
-            return redirect(f"{request.path}?ano={ano}")
+            return redirect(f"{request.path}?ano={ano}&mes={mes:%Y-%m}")
         for e in erros:
             messages.error(request, e)
+    em_vigor = MetaAtividade.em(mes)
     partes = {(d.meta_id, d.vendedor_id): d.percentual for d in DesdobramentoMeta.objects.filter(meta__ano=ano)}
     linhas = [{"meta": m, "partes": [(v, partes.get((m.pk, v.pk), 0)) for v in vendedores]} for m in Meta.objects.filter(ano=ano).select_related("carteira")]
     return render(request, "comercial/gestao_metas.html", {
-        "aba": "gestao", "ano": ano, "anos": anos, "linhas": linhas, "vendedores": vendedores, "params": params,
-        "campos": [(c, l, getattr(params, c)) for c, l in CAMPOS_PARAMETROS], "etapas": etapas, **_contexto_dialogos(request)})
+        "aba": "gestao", "ano": ano, "anos": kpis.anos_com_meta(), "mes": mes, "linhas": linhas, "vendedores": vendedores,
+        "em_vigor": em_vigor, "vigencias": MetaAtividade.objects.all(),
+        "semana": [(*campo, getattr(em_vigor, campo[0])) for campo in CAMPOS_SEMANA],
+        "mensal": [(*campo, getattr(em_vigor, campo[0])) for campo in CAMPOS_MES],
+        "gerais": [(*campo, getattr(params, campo[0])) for campo in CAMPOS_GERAIS],
+        "probs": [(f"prob_{e.pk}", e.nome, e.get_fase_display(), "%", int(e.probabilidade * 100)) for e in etapas], **_contexto_dialogos(request)})
 
 
 # ------------------------------------------------------------------ propostas
@@ -585,7 +629,6 @@ def gestor(request):
             "metrica": metrica, "pond": int(pond), "todas": int(todas)}
     sem = lambda *chaves: urlencode({k: v for k, v in base.items() if k not in chaves})
     lig = painel.ligacoes_por_semana(vendedores if not vendedor else [vendedor], hoje)
-    lig["meta80"] = lig["meta"] * 0.8
     return render(request, "comercial/gestor.html", {
         "aba": "gestor", "vendedores": vendedores, "vendedor": vendedor, "de": de, "ate": ate, "uf": uf, "metrica": metrica,
         "metricas": METRICAS, "pond": pond, "todas": todas, "grade": grade,

@@ -39,9 +39,9 @@
 {% for nome, cols in pxv.linhas %}<tr><td>{{ nome }}</td>{% for vid, n in pxv.vendedores %}<td>{{ cols|get_item:vid|brl }}</td>{% endfor %}</tr>{% empty %}<tr><td class="muted">Sem pipeline.</td></tr>{% endfor %}</tbody></table></div></div>
 <div class="ui-card-content"><b>Maiores em aberto:</b> {% for o in maiores %}{{ o.empresa.nome }} ({{ o.valor_brl_calc|brl }}){% if not forloop.last %} · {% endif %}{% endfor %}</div></section>
 
-<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Ligações por semana</h2><div class="ui-card-description">Últimas 8 semanas contra a meta de {{ lig.meta }} por vendedor</div></div>
-<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Vendedor</th>{% for s in lig.semanas %}<th>{{ s|date:"d/m" }}</th>{% endfor %}</tr></thead><tbody>
-{% for v, nums in lig.linhas %}<tr><td>{{ v.nome_completo }}</td>{% for n in nums %}<td><span class="ui-dot {% if n >= lig.meta %}verde{% elif n >= lig.meta80 %}amarelo{% else %}vermelho{% endif %}"></span> {{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Ligações por semana</h2><div class="ui-card-description">Últimas 8 semanas contra a meta de cada época (abaixo do dia, a meta)</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Vendedor</th>{% for s, m in lig.semanas %}<th>{{ s|date:"d/m" }}<div class="muted">meta {{ m }}</div></th>{% endfor %}</tr></thead><tbody>
+{% for v, nums in lig.linhas %}<tr><td>{{ v.nome_completo }}</td>{% for n, m, cor in nums %}<td><span class="ui-dot {{ cor }}"></span> {{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div></section>
 
 <div class="ui-grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
 <section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Funil da ligação à venda</h2></div><div class="ui-card-content ui-stack">
