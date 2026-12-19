@@ -12,6 +12,7 @@
     <a class="ui-tabs-trigger" data-state="{% if aba == 'carteira' %}active{% else %}inactive{% endif %}" href="{% url 'central_carteira' %}">Carteira</a>
     <a class="ui-tabs-trigger" data-state="{% if aba == 'empresas' %}active{% else %}inactive{% endif %}" href="{% url 'central_empresas' %}">Empresas</a>
     <a class="ui-tabs-trigger" data-state="{% if aba == 'contatos' %}active{% else %}inactive{% endif %}" href="{% url 'central_contatos' %}">Contatos</a>
+    <a class="ui-tabs-trigger" data-state="{% if aba == 'propostas' %}active{% else %}inactive{% endif %}" href="{% url 'central_propostas' %}">Orçamentos</a>
     <a class="ui-tabs-trigger" data-state="{% if aba == 'metas' %}active{% else %}inactive{% endif %}" href="{% url 'central_metas' %}">Metas</a>
     {% if request.eh_gestor %}<a class="ui-tabs-trigger" data-state="{% if aba == 'gestao' %}active{% else %}inactive{% endif %}" href="{% url 'central_gestao_metas' %}">Gestão de metas</a>{% endif %}
   </nav>

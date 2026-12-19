@@ -38,6 +38,7 @@
     const dlg = document.getElementById(id); if (!dlg) return;
     const form = $("form", dlg);
     if (id === "dlg-registrar") prepararRegistro(form, dados);
+    if (id === "dlg-proposta") { form.reset(); mostrarErros(form, {}); if (dados.oportunidade) form.oportunidade.value = dados.oportunidade; form.oportunidade.dispatchEvent(new Event("change")); }
     dlg.showModal();
   }
   document.addEventListener("click", (e) => {
@@ -77,6 +78,40 @@
   }
   $("#dlg-registrar form")?.addEventListener("change", (e) => atualizarRegistro(e.currentTarget));
   $("#dlg-registrar")?.addEventListener("close", () => clearInterval(cronometro));
+
+  // ---- abrir proposta: mostra o número antes de reservar
+  const formProp = $("#dlg-proposta form");
+  async function atualizarPrevia(sugerirTipo) {
+    const box = $("#prop-previa");
+    if (!formProp.oportunidade.value) { box.textContent = "escolha a oportunidade"; return; }
+    const q = new URLSearchParams({ oportunidade: formProp.oportunidade.value, servico: formProp.servico.value });
+    if (!sugerirTipo) q.set("tipo", formProp.tipo.value);
+    const j = await (await fetch(formProp.dataset.previa + "?" + q)).json();
+    if (sugerirTipo) formProp.tipo.value = j.tipo;
+    box.textContent = j.titulo;
+  }
+  if (formProp) {
+    formProp.oportunidade.addEventListener("change", () => atualizarPrevia(true));
+    formProp.tipo.addEventListener("change", () => atualizarPrevia(false));
+    formProp.servico.addEventListener("input", () => atualizarPrevia(false));
+  }
+
+  // ---- status da proposta: aceita pede o valor final, recusada pede o motivo
+  $$("select[data-proposta-status]").forEach((sel) => sel.addEventListener("change", () => {
+    const status = sel.value;
+    if (!status) return;
+    const dlgId = { aceita: "dlg-ganha", recusada: "dlg-perda" }[status];
+    if (!dlgId) {
+      const fd = new FormData();
+      fd.append("status", status);
+      enviar(sel.dataset.url, fd).then((j) => { if (j.ok) location.reload(); else { alert(Object.values(j.erros || {}).flat().join(" ")); sel.value = ""; } });
+      return;
+    }
+    const dlg = document.getElementById(dlgId), form = $("form", dlg);
+    form.reset(); mostrarErros(form, {}); form.action = sel.dataset.url; form.etapa.value = ""; form.status.value = status;
+    dlg.addEventListener("close", () => { sel.value = ""; }, { once: true });
+    dlg.showModal();
+  }));
 
   // ---- nova oportunidade: produtos da carteira escolhida
   const formNova = $("#dlg-nova-opp form");

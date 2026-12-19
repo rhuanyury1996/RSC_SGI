@@ -32,8 +32,9 @@
     <button type="button" class="ui-btn" data-size="sm" data-abrir-dialogo="dlg-registrar" data-oportunidade="{{ o.pk }}" data-tipo="ligacao">Registrar ligação</button>
     <button type="button" class="ui-btn" data-variant="outline" data-size="sm" data-abrir-dialogo="dlg-registrar" data-oportunidade="{{ o.pk }}" data-tipo="email">E-mail</button>
     <button type="button" class="ui-btn" data-variant="outline" data-size="sm" data-abrir-dialogo="dlg-registrar" data-oportunidade="{{ o.pk }}" data-tipo="reuniao">Reunião</button>
-    <button type="button" class="ui-btn" data-variant="outline" data-size="sm" disabled title="Fase 4">Abrir proposta</button>
+    <button type="button" class="ui-btn" data-variant="outline" data-size="sm" data-abrir-dialogo="dlg-proposta" data-oportunidade="{{ o.pk }}">Abrir proposta</button>
   </div>{% endif %}
+  {% if propostas %}<div><strong>Propostas</strong>{% for pr in propostas %}<div class="ui-tl-item"><b>{{ pr.codigo }}</b> <span class="ui-badge" data-variant="secondary">{{ pr.get_status_display }}</span><div class="muted">{{ pr.titulo }}</div></div>{% endfor %}</div>{% endif %}
   {% if orcamentos %}<div><strong>Orçamentos vinculados</strong><ul>{% for orc in orcamentos %}<li>{{ orc.numero }}</li>{% endfor %}</ul></div>{% endif %}
   {% if a_fazer %}<div><strong>A fazer</strong>{% for a in a_fazer %}<div class="ui-tl-item">{{ a }} <span class="muted">· {{ a.data_prevista|date:"d/m" }}{% if a.hora_prevista %} {{ a.hora_prevista|time:"H:i" }}{% endif %}</span></div>{% endfor %}</div>{% endif %}
   <div><strong>Linha do tempo</strong>

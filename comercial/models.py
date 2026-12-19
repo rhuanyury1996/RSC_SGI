@@ -648,3 +648,45 @@ class DesdobramentoMeta(models.Model):
 
     def __str__(self):
         return f"{self.meta} · {self.vendedor} · {self.percentual}%"
+
+
+class StatusProposta(models.TextChoices):
+    ELABORACAO = "elaboracao", "Em elaboração"
+    EMITIDA = "emitida", "Emitida"
+    ENVIADA = "enviada", "Enviada"
+    ACEITA = "aceita", "Aceita"
+    RECUSADA = "recusada", "Recusada"
+    CANCELADA = "cancelada", "Cancelada"
+
+
+class ContadorProposta(models.Model):
+    """Último sequencial usado em cada ano. Uma linha por ano, travada na hora de numerar."""
+
+    ano = models.PositiveSmallIntegerField(primary_key=True)
+    ultimo = models.PositiveIntegerField(default=0)
+
+
+class Proposta(models.Model):
+    """Proposta aberta na Central. O número nasce na abertura e nunca é reaproveitado."""
+
+    oportunidade = models.ForeignKey(Oportunidade, on_delete=models.PROTECT, related_name="propostas")
+    codigo = models.CharField("Código", max_length=20, unique=True, editable=False)
+    tipo_proposta = models.CharField("Tipo", max_length=2, choices=TipoProposta.choices)
+    ano = models.PositiveSmallIntegerField(editable=False)
+    sequencial_ano = models.PositiveIntegerField(editable=False)
+    servico = models.CharField("Serviço", max_length=160, blank=True)
+    titulo = models.CharField("Título", max_length=300, editable=False)
+    revisao = models.PositiveSmallIntegerField("Revisão", default=0)
+    status = models.CharField("Status", max_length=12, choices=StatusProposta.choices, default=StatusProposta.ELABORACAO)
+    nome_arquivo = models.CharField("Arquivo", max_length=200, blank=True)
+    arquivo = models.BinaryField("Arquivo anexado", null=True, blank=True)
+    emitida_por = models.ForeignKey(Funcionario, on_delete=models.SET_NULL, null=True, related_name="+")
+    criada_em = models.DateTimeField(default=timezone.now)
+    history = HistoricalRecords(excluded_fields=["arquivo"])
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["ano", "sequencial_ano"], name="uniq_proposta_ano_seq")]
+        ordering = ["-ano", "-sequencial_ano"]
+
+    def __str__(self):
+        return self.titulo

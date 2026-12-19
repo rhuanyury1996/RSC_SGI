@@ -70,3 +70,26 @@
 2. **Gestão de metas**: mude uma divisão para somar 90%: recusa. Com 100%: salva e a Metas reflete.
 3. Como vendedor, **Meu dia**: placar da semana; registre uma ligação e o cartão "Ligações" sobe.
 4. Como vendedor, `/comercial/central/metas/gestao/` dá 403.
+
+## Fase 4 — Orçamentos: abrir proposta e numeração (branch `central-comercial/fase-4`, a partir da fase-3; não mesclada)
+
+**Novo**
+- **Abrir proposta** (aba Orçamentos e botão na gaveta): escolhe a oportunidade, o tipo (ST, SC, TC, RV; sugerido pelo produto) e o serviço, e vê o número **antes** de reservar. Formato `26.12.19ST-042 - Empresa (Cidade-UF) - Serviço`.
+- **Numeração:** um contador por ano (tabela `ContadorProposta`, travada na hora de numerar), 3 dígitos, reinicia em 1º de janeiro, nunca reaproveitado (proposta cancelada guarda o número). Código único; título e nome de arquivo trocam `\ / : * ? " < > |` por `-`.
+- Abrir exige oportunidade aberta e a leva a "Proposta solicitada" se ela estava antes (nunca volta etapa).
+- **Status:** em elaboração → emitida → enviada → aceita / recusada / cancelada. Enviada leva a oportunidade a "Proposta enviada"; **aceita pede o valor final** e vai a Ganha; **recusada pede o motivo** e vai a Perdida.
+- **Anexo** de arquivo feito fora (PDF, Word, Excel, até 10 MB) e download. Vendedor só altera proposta de oportunidade dele; lê as demais.
+- Lista com busca e filtros (ano, status, tipo) e as propostas aparecem na gaveta da oportunidade.
+- Migração `0007` só cria tabelas novas (reversível, sem tocar nos orçamentos antigos).
+
+**Fica para depois (decisões suas)**
+- **Lista única com os orçamentos GEXCON e RAVEN de antes:** hoje eles continuam em `/orcamentos/` e `/orcamentos/raven/`, com links na tela. Unificar exige migrar histórico.
+- **Numeração nova nos documentos GEXCON e RAVEN (D-20):** não mexi neles; seguem `AAMMDD-n`.
+- **Montador genérico em .docx** (DPR, RSC, CRITEQ, OTILINE, BlendDyn) e **aprovação de desconto**: não entram aqui.
+- Revisões (`Rev. 01`) existem no título, mas ainda não há botão para criá-las.
+
+**Teste manual rápido**
+1. **Orçamentos › + Abrir proposta**: escolha a oportunidade; o tipo é sugerido e o número aparece. Mude o serviço: o título muda. Reserve.
+2. A oportunidade foi a "Proposta solicitada". Mude o status até **→ Enviada**: vai a "Proposta enviada".
+3. **→ Aceita** pede o valor final; **→ Recusada** pede o motivo.
+4. **Anexar** um PDF e baixar de volta.

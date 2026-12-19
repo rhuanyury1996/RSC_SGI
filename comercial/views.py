@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -17,11 +17,11 @@ from funcionarios.models import Funcionario
 
 from .migracao import GRUPO_VENDEDOR
 from .models import (
-    DesdobramentoMeta, Meta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
+    DesdobramentoMeta, Meta, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
-from .services import kpis, oportunidades as svc
+from .services import kpis, oportunidades as svc, propostas as propostas_svc
 
 SO_LEITURA = "Esta oportunidade é de outro vendedor: só leitura."
 
@@ -140,7 +140,7 @@ def _contexto_dialogos(request):
         "carteiras": Carteira.objects.filter(ativa=True),
         "produtos": Produto.objects.filter(ativo=True).select_related("carteira"),
         "vendedores": Funcionario.objects.filter(vinculos_comerciais__isnull=False, ativo=True).distinct(),
-        "hoje_iso": timezone.localdate().isoformat(),
+        "hoje_iso": timezone.localdate().isoformat(), "tipos_proposta": TipoProposta.choices,
     }
 
 
@@ -195,7 +195,7 @@ def gaveta(request, pk):
         "o": o, "editavel": _editavel(request, o), "timeline": timeline,
         "a_fazer": o.atividades.filter(status=StatusAtividade.A_FAZER).order_by("data_prevista"),
         "etapas": EtapaFunil.objects.filter(carteira__isnull=True, ativa=True),
-        "semaforo": svc.semaforo(o), "orcamentos": list(o.orcamentos_gexcon.all()) + list(o.orcamentos_raven.all()),
+        "semaforo": svc.semaforo(o), "propostas": o.propostas.defer("arquivo"), "orcamentos": list(o.orcamentos_gexcon.all()) + list(o.orcamentos_raven.all()),
     })
 
 
@@ -468,3 +468,81 @@ def gestao_metas(request):
     return render(request, "comercial/gestao_metas.html", {
         "aba": "gestao", "ano": ano, "anos": anos, "linhas": linhas, "vendedores": vendedores, "params": params,
         "campos": [(c, l, getattr(params, c)) for c, l in CAMPOS_PARAMETROS], "etapas": etapas, **_contexto_dialogos(request)})
+
+
+# ------------------------------------------------------------------ propostas
+
+@central_required
+def propostas(request):
+    itens = Proposta.objects.select_related("oportunidade__empresa", "oportunidade__carteira", "oportunidade__responsavel")
+    f = {k: request.GET.get(k, "") for k in ("ano", "status", "tipo", "q")}
+    if f["ano"].isdigit():
+        itens = itens.filter(ano=int(f["ano"]))
+    if f["status"] in StatusProposta.values:
+        itens = itens.filter(status=f["status"])
+    if f["tipo"] in TipoProposta.values:
+        itens = itens.filter(tipo_proposta=f["tipo"])
+    if f["q"]:
+        itens = itens.filter(Q(titulo__icontains=f["q"]) | Q(oportunidade__empresa__nome__icontains=f["q"]))
+    itens = list(itens.defer("arquivo")[:300])
+    for p in itens:
+        p.editavel = _editavel(request, p.oportunidade)
+        p.proximos = [(v, StatusProposta(v).label) for v in sorted(propostas_svc.TRANSICOES.get(p.status, ()))]
+    return render(request, "comercial/propostas.html", {
+        "aba": "propostas", "itens": itens, "f": f, "status_opcoes": StatusProposta.choices, "tipos": TipoProposta.choices,
+        "anos": Proposta.objects.order_by("-ano").values_list("ano", flat=True).distinct(), **_contexto_dialogos(request),
+    })
+
+
+@central_required
+def proposta_previa(request):
+    o = get_object_or_404(_base(), pk=request.GET.get("oportunidade") or 0)
+    tipo = request.GET.get("tipo") or propostas_svc.tipo_sugerido(o)
+    return JsonResponse({"tipo": tipo, "titulo": propostas_svc.previa(o, tipo, request.GET.get("servico", "")),
+                         "servico": propostas_svc._servico(o, "")})
+
+
+@acao_json
+def proposta_abrir(request):
+    o = get_object_or_404(_base(), pk=request.POST.get("oportunidade") or 0)
+    if not _editavel(request, o):
+        return _negado()
+    p = propostas_svc.abrir(o, tipo=request.POST.get("tipo", ""), servico=request.POST.get("servico", ""), autor=request.funcionario)
+    return JsonResponse({"ok": True, "codigo": p.codigo, "titulo": p.titulo})
+
+
+def _da_proposta(request, pk):
+    p = get_object_or_404(Proposta.objects.select_related("oportunidade__empresa"), pk=pk)
+    return p, _editavel(request, p.oportunidade)
+
+
+@acao_json
+def proposta_status(request, pk):
+    p, ok = _da_proposta(request, pk)
+    if not ok:
+        return _negado()
+    d = request.POST
+    propostas_svc.mudar_status(p, d.get("status", ""), autor=request.funcionario, valor_final=_dec(d.get("valor_final")),
+                               motivo_perda=d.get("motivo_perda", ""), detalhe_perda=d.get("detalhe_perda", ""))
+    return JsonResponse({"ok": True})
+
+
+@acao_json
+def proposta_anexar(request, pk):
+    p, ok = _da_proposta(request, pk)
+    if not ok:
+        return _negado()
+    if "arquivo" not in request.FILES:
+        raise ValidationError({"arquivo": "Escolha o arquivo."})
+    propostas_svc.anexar(p, request.FILES["arquivo"])
+    return JsonResponse({"ok": True})
+
+
+@central_required
+def proposta_download(request, pk):
+    p = get_object_or_404(Proposta, pk=pk)
+    if not p.arquivo:
+        raise Http404
+    r = HttpResponse(bytes(p.arquivo), content_type="application/octet-stream")
+    r["Content-Disposition"] = f'attachment; filename="{p.nome_arquivo}"'
+    return r

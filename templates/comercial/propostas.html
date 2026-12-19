@@ -1,0 +1,21 @@
+{% extends "comercial/base_central.html" %}
+{% block central_titulo %}Orçamentos{% endblock %}
+{% block central_conteudo %}
+<form method="get" class="ui-card"><div class="ui-card-content ui-toolbar">
+  <div class="ui-field"><label class="ui-label" for="p-q">Buscar</label><input id="p-q" class="ui-input" type="search" name="q" value="{{ f.q }}" placeholder="Título ou empresa"></div>
+  <div class="ui-field"><label class="ui-label" for="p-ano">Ano</label><select id="p-ano" class="ui-select" name="ano" data-auto><option value="">Todos</option>{% for a in anos %}<option value="{{ a }}" {% if a|stringformat:"s" == f.ano %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="p-st">Status</label><select id="p-st" class="ui-select" name="status" data-auto><option value="">Todos</option>{% for v, l in status_opcoes %}<option value="{{ v }}" {% if v == f.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="p-tp">Tipo</label><select id="p-tp" class="ui-select" name="tipo" data-auto><option value="">Todos</option>{% for v, l in tipos %}<option value="{{ v }}" {% if v == f.tipo %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <span style="margin-left:auto"><button type="button" class="ui-btn" data-abrir-dialogo="dlg-proposta">+ Abrir proposta</button></span>
+</div></form>
+<section class="ui-card"><div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Proposta</th><th>Carteira</th><th>Status</th><th>Responsável</th><th>Arquivo</th><th></th></tr></thead><tbody>
+{% for p in itens %}<tr>
+  <td><b>{{ p.codigo }}</b><div class="muted">{{ p.titulo }}</div></td>
+  <td>{{ p.oportunidade.carteira.nome }}</td>
+  <td>{% if p.editavel and p.proximos %}<select class="ui-select" data-proposta-status data-url="{% url 'central_proposta_status' p.pk %}" aria-label="Status de {{ p.codigo }}"><option value="">{{ p.get_status_display }}</option>{% for v, l in p.proximos %}<option value="{{ v }}">→ {{ l }}</option>{% endfor %}</select>{% else %}<span class="ui-badge" data-variant="secondary">{{ p.get_status_display }}</span>{% endif %}</td>
+  <td>{{ p.oportunidade.responsavel.nome_completo }}</td>
+  <td>{% if p.nome_arquivo %}<a href="{% url 'central_proposta_download' p.pk %}">{{ p.nome_arquivo }}</a>{% elif p.editavel %}<form method="post" action="{% url 'central_proposta_anexar' p.pk %}" data-ajax enctype="multipart/form-data" class="ui-toolbar"><input type="file" name="arquivo" accept=".pdf,.doc,.docx,.xls,.xlsx" aria-label="Arquivo da proposta {{ p.codigo }}"><button class="ui-btn" data-variant="outline" data-size="sm">Anexar</button><span class="ui-form-error" role="alert" hidden></span></form>{% else %}—{% endif %}</td>
+  <td><a href="#" data-gaveta="{{ p.oportunidade_id }}">Abrir oportunidade</a></td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Nenhuma proposta aberta ainda. Os orçamentos GEXCON e RAVEN de antes continuam em <a href="{% url 'orcamentos' %}">Orçamentos GEXCON</a> e <a href="{% url 'orcamentos_raven' %}">Orçamentos RAVEN</a>.</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}
