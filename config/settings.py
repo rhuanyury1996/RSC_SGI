@@ -65,6 +65,9 @@ INSTALLED_APPS = [
     "workspaces",
     "ledger",
     "financeiro",
+    # Central Comercial (subsistema da Área Comercial)
+    "simple_history",
+    "comercial",
 ]
 
 MIDDLEWARE = [
@@ -76,6 +79,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "funcionarios.acessos.AcessoModuloMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -202,3 +206,6 @@ if not DEBUG:
     )
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# Central Comercial: liga a nova área em /comercial/ (desligada, fica em /comercial/central/)
+CENTRAL_COMERCIAL_ATIVA = os.getenv("CENTRAL_COMERCIAL_ATIVA", "False").lower() in ("1", "true", "yes")

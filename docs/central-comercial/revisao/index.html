@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central Comercial · Revisão do plano (Fase 0)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <div>
+        <p class="topo-sobre">SGI RSC · Central Comercial</p>
+        <h1>Revisão do plano — Fase 0</h1>
+      </div>
+      <div class="topo-progresso" aria-live="polite">
+        <span id="progresso-texto">0 de 0 itens revisados</span>
+        <div class="barra"><div class="barra-cheia" id="progresso-barra"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="lateral" aria-label="Seções">
+      <a href="#resumo">Resumo</a>
+      <a href="#decisoes">Decisões de arquitetura <span class="conta" data-conta="decisoes"></span></a>
+      <a href="#etapas">Mapeamento de etapas <span class="conta" data-conta="etapas"></span></a>
+      <a href="#fases">Fases <span class="conta" data-conta="fases"></span></a>
+      <a href="#numeracao">Número da proposta</a>
+      <a href="#riscos">Riscos</a>
+      <a href="#duvidas">Dúvidas <span class="conta" data-conta="duvidas"></span></a>
+      <a href="#liberar" class="lateral-destaque">Liberar a Fase 1</a>
+    </nav>
+
+    <main>
+      <section id="resumo" class="cartao">
+        <h2>Resumo</h2>
+        <p>
+          A Área Comercial vira a <strong>Central Comercial</strong>: um app novo (<code>comercial</code>) com layout próprio em
+          <code>/comercial/</code>, ligado por uma variável de ambiente (<code>CENTRAL_COMERCIAL_ATIVA</code>). Empresas, contatos e
+          orçamentos existentes são estendidos, não duplicados. Os cartões dos funis atuais são convertidos em oportunidades
+          novas, e as tabelas antigas ficam só para leitura até você validar.
+        </p>
+        <div class="numeros">
+          <div class="numero"><strong>7</strong><span>carteiras</span></div>
+          <div class="numero"><strong>7</strong><span>fases de entrega</span></div>
+          <div class="numero"><strong>R$ 2.362.890,00</strong><span>meta anual 2027 (€ a 6,32)</span></div>
+          <div class="numero"><strong>3</strong><span>dúvidas bloqueantes</span></div>
+        </div>
+        <p class="nota">
+          Marque cada item como <em>Aprovado</em> ou <em>Ajustar</em>. Suas escolhas ficam salvas neste navegador.
+          No fim, clique em <strong>Gerar resposta</strong> e cole o texto no chat.
+        </p>
+      </section>
+
+      <section id="decisoes">
+        <h2 class="titulo-secao">Decisões de arquitetura</h2>
+        <div id="lista-decisoes" class="grade"></div>
+      </section>
+
+      <section id="etapas" class="cartao">
+        <h2>Mapeamento das etapas atuais</h2>
+        <p class="nota">Como cada etapa dos funis de hoje entra no funil unificado. Troque o destino se discordar.</p>
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead>
+              <tr><th>Subfunil</th><th>Etapa atual</th><th>Etapa nova</th><th>Probabilidade</th><th>Observação</th></tr>
+            </thead>
+            <tbody id="tabela-etapas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="fases">
+        <h2 class="titulo-secao">Fases e critérios de aceite</h2>
+        <ol id="lista-fases" class="fases"></ol>
+      </section>
+
+      <section id="numeracao" class="cartao">
+        <h2>Simulador · número da proposta</h2>
+        <p class="nota">
+          Formato: <code>AA.MM.DD</code> + tipo + <code>-</code> + sequencial do ano + <code> - Empresa (Cidade-UF) - Serviço</code>.
+          Preencha para ver como fica. Revise as regras nas dúvidas D-17 a D-22.
+        </p>
+        <form id="form-numero" class="form-numero" onsubmit="return false">
+          <label class="campo"><span>Data de abertura</span><input type="date" name="data"></label>
+          <label class="campo"><span>Tipo</span><select name="tipo"></select></label>
+          <label class="campo"><span>Sequencial do ano</span><input type="number" name="seq" min="1" value="42"></label>
+          <label class="campo campo-largo"><span>Empresa</span><input type="text" name="empresa" value="Brasilata"></label>
+          <label class="campo"><span>Cidade</span><input type="text" name="cidade" value="Curitiba"></label>
+          <label class="campo"><span>UF</span><input type="text" name="uf" value="PR" maxlength="2"></label>
+          <label class="campo campo-largo"><span>Serviço</span><input type="text" name="servico" value="Classificação de áreas"></label>
+        </form>
+        <div class="numero-resultado" aria-live="polite">
+          <div><span class="rotulo">Código</span><strong id="num-codigo"></strong></div>
+          <div><span class="rotulo">Título da proposta</span><strong id="num-titulo"></strong></div>
+          <div><span class="rotulo">Nome do arquivo</span><code id="num-arquivo"></code></div>
+        </div>
+      </section>
+
+      <section id="riscos" class="cartao">
+        <h2>Riscos e como serão tratados</h2>
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead><tr><th>Risco</th><th>Mitigação</th></tr></thead>
+            <tbody id="tabela-riscos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="duvidas">
+        <h2 class="titulo-secao">Dúvidas</h2>
+        <div class="filtros" role="group" aria-label="Filtrar dúvidas">
+          <button type="button" class="filtro ativo" data-filtro="todas">Todas</button>
+          <button type="button" class="filtro" data-filtro="bloqueantes">Só bloqueantes</button>
+          <button type="button" class="filtro" data-filtro="pendentes">Sem resposta</button>
+        </div>
+        <div id="lista-duvidas" class="lista-duvidas"></div>
+      </section>
+
+      <section id="liberar" class="cartao cartao-liberar">
+        <h2>Liberar a Fase 1</h2>
+        <ul id="checagem" class="checagem"></ul>
+        <label class="campo">
+          <span>Comentário geral (opcional)</span>
+          <textarea id="comentario-geral" rows="3" placeholder="Algo que quer mudar no plano como um todo"></textarea>
+        </label>
+        <div class="acoes">
+          <button type="button" id="btn-gerar" class="btn btn-primario">Gerar resposta</button>
+          <button type="button" id="btn-limpar" class="btn btn-secundario">Limpar tudo</button>
+        </div>
+        <div id="saida-bloco" class="saida" hidden>
+          <div class="saida-topo">
+            <strong>Cole este texto no chat</strong>
+            <button type="button" id="btn-copiar" class="btn btn-secundario">Copiar</button>
+          </div>
+          <pre id="saida" tabindex="0"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

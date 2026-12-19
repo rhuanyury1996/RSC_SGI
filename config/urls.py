@@ -16,6 +16,8 @@ urlpatterns = [
     path("apontamentos/", include("apontamentos.urls")),
     path("calendario/", include("calendario.urls")),
     path("informativos/", include("informativos.urls")),
+    # Flag ligada: a Central assume /comercial/ (o CRM antigo segue nas demais rotas). Desligada: /comercial/central/.
+    path("comercial/" if settings.CENTRAL_COMERCIAL_ATIVA else "comercial/central/", include("comercial.urls")),
     path("comercial/", include("crm.urls")),
     path("atividades/", include("atividades.urls")),
     path("pagamentos/", include("pagamentos.urls")),

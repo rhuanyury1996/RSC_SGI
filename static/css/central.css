@@ -1,0 +1,81 @@
+/* Central Comercial — componentes no padrão shadcn/ui (v4, tema neutro), em CSS puro.
+   Tudo escopado em .central para não afetar o resto do SGI. Anatomia, variantes e tamanhos
+   seguem button, input, select, label, badge, card, table e tabs do shadcn. */
+.central {
+  --background: #fff; --foreground: #0a0a0a;
+  --card: #fff; --card-foreground: #0a0a0a;
+  --primary: #111827; --primary-foreground: #fafafa;
+  --secondary: #f5f5f5; --secondary-foreground: #171717;
+  --muted: #f5f5f5; --muted-foreground: #737373;
+  --accent: #f5f5f5; --accent-foreground: #171717;
+  --destructive: #dc2626; --border: #e5e5e5; --input: #e5e5e5; --ring: #2563eb;
+  --success: #15803d; --warning: #c2410c;
+  --radius: 0.625rem;
+  color: var(--foreground); font-size: 14px;
+}
+.central *, .central *::before, .central *::after { box-sizing: border-box; }
+.central .muted { color: var(--muted-foreground); }
+
+/* Button */
+.central .ui-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: .5rem; height: 2.25rem; padding: .5rem 1rem; border: 1px solid transparent; border-radius: calc(var(--radius) - 2px); font: inherit; font-size: .875rem; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; transition: all .15s; background: var(--primary); color: var(--primary-foreground); outline: none; }
+.central .ui-btn:hover { background: color-mix(in srgb, var(--primary) 90%, transparent); }
+.central .ui-btn:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.central .ui-btn:disabled { pointer-events: none; opacity: .5; }
+.central .ui-btn[data-variant="outline"] { background: var(--background); color: var(--foreground); border-color: var(--border); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.central .ui-btn[data-variant="outline"]:hover, .central .ui-btn[data-variant="ghost"]:hover { background: var(--accent); color: var(--accent-foreground); }
+.central .ui-btn[data-variant="secondary"] { background: var(--secondary); color: var(--secondary-foreground); }
+.central .ui-btn[data-variant="secondary"]:hover { background: color-mix(in srgb, var(--secondary) 80%, transparent); }
+.central .ui-btn[data-variant="ghost"] { background: transparent; color: var(--foreground); }
+.central .ui-btn[data-variant="destructive"] { background: var(--destructive); color: #fff; }
+.central .ui-btn[data-variant="link"] { background: transparent; color: var(--primary); text-underline-offset: 4px; }
+.central .ui-btn[data-variant="link"]:hover { text-decoration: underline; }
+.central .ui-btn[data-size="sm"] { height: 2rem; padding: 0 .75rem; gap: .375rem; }
+.central .ui-btn[data-size="lg"] { height: 2.5rem; padding: 0 1.5rem; }
+
+/* Label, Input, Select */
+.central .ui-field { display: grid; gap: .5rem; }
+.central .ui-label { display: flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 500; line-height: 1; }
+.central .ui-input, .central .ui-select { height: 2.25rem; width: 100%; min-width: 0; padding: .25rem .75rem; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); background: transparent; font: inherit; font-size: .875rem; color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .05); outline: none; transition: color .15s, box-shadow .15s; }
+.central .ui-select { width: auto; min-width: 9rem; padding-right: 2rem; appearance: none; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .6rem center; cursor: pointer; }
+.central .ui-input::placeholder { color: var(--muted-foreground); }
+.central .ui-input:focus-visible, .central .ui-select:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.central .ui-input:disabled, .central .ui-select:disabled { cursor: not-allowed; opacity: .5; }
+.central [aria-invalid="true"] { border-color: var(--destructive); }
+
+/* Badge */
+.central .ui-badge { display: inline-flex; width: fit-content; align-items: center; justify-content: center; gap: .25rem; padding: .125rem .5rem; border: 1px solid transparent; border-radius: 9999px; font-size: .75rem; font-weight: 500; white-space: nowrap; background: var(--primary); color: var(--primary-foreground); }
+.central .ui-badge[data-variant="secondary"] { background: var(--secondary); color: var(--secondary-foreground); }
+.central .ui-badge[data-variant="destructive"] { background: var(--destructive); color: #fff; }
+.central .ui-badge[data-variant="outline"] { background: transparent; color: var(--foreground); border-color: var(--border); }
+.central .ui-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: 50%; background: #c0392b; }
+.central .ui-dot.verde { background: var(--success); } .central .ui-dot.amarelo { background: #d97706; }
+
+/* Card */
+.central .ui-card { display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem 0; border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); background: var(--card); color: var(--card-foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.central .ui-card-header { display: grid; gap: .5rem; padding: 0 1.5rem; }
+.central .ui-card-title { font-weight: 600; line-height: 1; margin: 0; font-size: 1rem; }
+.central .ui-card-description { font-size: .875rem; color: var(--muted-foreground); }
+.central .ui-card-content { padding: 0 1.5rem; }
+.central .ui-card-content.flush { padding: 0; }
+.central .ui-stat { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+
+/* Table */
+.central .ui-table-container { position: relative; width: 100%; overflow-x: auto; }
+.central .ui-table { width: 100%; caption-side: bottom; border-collapse: collapse; font-size: .875rem; }
+.central .ui-table thead tr { border-bottom: 1px solid var(--border); }
+.central .ui-table th { text-transform: none; letter-spacing: normal; font-size: .875rem; background: transparent; height: 2.5rem; padding: 0 .5rem; text-align: left; vertical-align: middle; font-weight: 500; white-space: nowrap; color: var(--foreground); }
+.central .ui-table td { padding: .5rem; vertical-align: middle; white-space: nowrap; }
+.central .ui-table tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+.central .ui-table tbody tr:last-child { border-bottom: 0; }
+.central .ui-table tbody tr:hover { background: color-mix(in srgb, var(--muted) 50%, transparent); }
+
+/* Tabs (variante default) */
+.central .ui-tabs-list { display: inline-flex; height: 2.25rem; width: fit-content; align-items: center; justify-content: center; padding: 3px; border-radius: calc(var(--radius) - 2px); background: var(--muted); color: var(--muted-foreground); }
+.central .ui-tabs-trigger { display: inline-flex; height: calc(100% - 1px); align-items: center; justify-content: center; padding: .25rem .75rem; border: 1px solid transparent; border-radius: calc(var(--radius) - 4px); font-size: .875rem; font-weight: 500; white-space: nowrap; text-decoration: none; color: color-mix(in srgb, var(--foreground) 60%, transparent); transition: all .15s; }
+.central .ui-tabs-trigger:hover { color: var(--foreground); }
+.central .ui-tabs-trigger[data-state="active"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+
+/* Layout auxiliar */
+.central .ui-stack { display: grid; gap: 1rem; }
+.central .ui-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.central .ui-toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }

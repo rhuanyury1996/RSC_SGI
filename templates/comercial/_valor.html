@@ -1,0 +1,1 @@
+{% load comercial_fmt %}{% if o.moeda == "EUR" %}{{ o.valor_negocio|eur }} <span class="muted">· {{ o.valor_brl|brl }}</span>{% else %}{{ o.valor_negocio|brl }}{% endif %}

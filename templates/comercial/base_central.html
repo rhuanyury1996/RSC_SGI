@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Central Comercial · SGI RSC{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/central.css' %}">{% endblock %}
+{% block breadcrumb %}Central Comercial{% endblock %}
+{% block page_title %}{% block central_titulo %}Central Comercial{% endblock %}{% endblock %}
+{% block content %}
+<div class="central ui-stack">
+  <nav class="ui-tabs-list" aria-label="Central Comercial">
+    <a class="ui-tabs-trigger" data-state="{% if aba == 'meu_dia' %}active{% else %}inactive{% endif %}" href="{% url 'central_meu_dia' %}">Meu dia</a>
+    <a class="ui-tabs-trigger" data-state="{% if aba == 'carteira' %}active{% else %}inactive{% endif %}" href="{% url 'central_carteira' %}">Carteira</a>
+  </nav>
+  {% block central_conteudo %}{% endblock %}
+</div>
+{% endblock %}
