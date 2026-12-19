@@ -46,3 +46,27 @@
 3. No select do cartão escolha **Perdida**: pede o motivo. **Ganha**: pede o valor final.
 4. Entre como vendedor e escolha "Todas (leitura)": cartões de outros não têm select nem arrastam, e a gaveta avisa "Somente leitura".
 5. **Exportar Excel** abre o .xlsx só com o que está filtrado.
+
+## Fase 3 — Metas e Meu dia (branch `central-comercial/fase-3`, a partir da fase-2; não mesclada)
+
+**Novo**
+- **Models** `Meta` e `DesdobramentoMeta` (migração `0005`, com histórico) e **seed das metas 2027** (`0006`): 9 metas, total **R$ 2.362.890,00** com € a 6,32. A divisão inicial é igual entre os vendedores que já existem; quem entrar depois começa em 0% até o gestor ajustar.
+- **Indicadores** (`comercial/services/kpis.py`, só agregações no banco): semana (ligações, materiais %, reuniões agendadas, follow-ups, propostas), mês (propostas, no-show, solicitação de proposta) e metas anuais pelo **valor final** das ganhas, com a parte de cada vendedor.
+- **Ritmo e cores:** semana = dias úteis ÷ 5; mês = dias úteis ÷ dias úteis do mês, descontando feriados nacionais do SGI; ano = dias ÷ dias do ano. Verde ≥ ritmo, amarelo ≥ 80% dele, vermelho abaixo; no-show é invertido. Ano que ainda não começou fica cinza.
+- **Meu dia** do vendedor ganha o placar da semana (5 cartões com barra e marca do ritmo esperado).
+- **Metas:** vendedor vê só as dele (semana, mês, ano); gestor vê a grade equipe × metas e clica numa pessoa para ver como ela vê.
+- **Gestão de metas** (só gestor): metas de semana e mês, semáforo, limite de desconto, taxa do euro, probabilidade por etapa, valor/quantidade de cada meta anual e a divisão por vendedor (precisa somar 100%). Cada alteração fica no histórico.
+- Migração reversível (testado: voltar a `0004` e avançar de novo).
+
+**Fica para depois**
+- Histórico das últimas 8 semanas / 6 meses e "falta por dia útil" em cada cartão.
+- Propostas emitidas contam só atividades "proposta emitida"; os orçamentos emitidos entram na Fase 4.
+- KPIs de pós-venda e gestão (CAC, cobertura de pipeline): Fases 5 e 6.
+- Travar meta e redistribuir com aviso (editor completo do gestor).
+- Uma tela de histórico própria: por ora o histórico está no admin.
+
+**Teste manual rápido**
+1. Como gestor, **Metas**: grade da equipe e tabela 2027 com total R$ 2.362.890,00.
+2. **Gestão de metas**: mude uma divisão para somar 90%: recusa. Com 100%: salva e a Metas reflete.
+3. Como vendedor, **Meu dia**: placar da semana; registre uma ligação e o cartão "Ligações" sobe.
+4. Como vendedor, `/comercial/central/metas/gestao/` dá 403.

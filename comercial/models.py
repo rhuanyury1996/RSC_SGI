@@ -598,3 +598,53 @@ class AtividadeComercial(models.Model):
             erros["data_prevista"] = "Atividade a fazer precisa de data prevista."
         if erros:
             raise ValidationError(erros)
+
+
+class RegraMeta(models.TextChoices):
+    E = "e", "Quantidade e valor"
+    OU = "ou", "Quantidade ou valor"
+    SO_VALOR = "valor", "Só valor"
+
+
+class Meta(models.Model):
+    """Meta anual de valor de venda (valor final fechado) por carteira/produto."""
+
+    ano = models.PositiveSmallIntegerField("Ano", db_index=True)
+    rotulo = models.CharField("Rótulo", max_length=120)
+    carteira = models.ForeignKey(Carteira, on_delete=models.PROTECT, related_name="metas")
+    produto = models.ForeignKey(
+        Produto, on_delete=models.PROTECT, null=True, blank=True, related_name="metas",
+        help_text="Vazio = a carteira inteira.",
+    )
+    moeda = models.CharField("Moeda", max_length=3, choices=Moeda.choices, default=Moeda.BRL)
+    valor = models.DecimalField("Valor da meta", max_digits=14, decimal_places=2)
+    quantidade = models.PositiveIntegerField("Quantidade", null=True, blank=True)
+    quantidade_rotulo = models.CharField("O que conta", max_length=60, blank=True)
+    regra = models.CharField("Regra", max_length=5, choices=RegraMeta.choices, default=RegraMeta.SO_VALOR)
+    ordem = models.PositiveSmallIntegerField("Ordem", default=0)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["ano", "ordem", "id"]
+        verbose_name = "meta anual"
+        verbose_name_plural = "metas anuais"
+
+    def __str__(self):
+        return f"{self.ano} · {self.rotulo}"
+
+
+class DesdobramentoMeta(models.Model):
+    """Parte (%) de cada vendedor numa meta anual. A soma por meta deve dar 100."""
+
+    meta = models.ForeignKey(Meta, on_delete=models.CASCADE, related_name="partes")
+    vendedor = models.ForeignKey(Funcionario, on_delete=models.CASCADE, related_name="partes_meta")
+    percentual = models.DecimalField("Parte (%)", max_digits=5, decimal_places=2)
+    history = HistoricalRecords()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["meta", "vendedor"], name="uniq_parte_meta_vendedor")]
+        verbose_name = "desdobramento de meta"
+        verbose_name_plural = "desdobramentos de meta"
+
+    def __str__(self):
+        return f"{self.meta} · {self.vendedor} · {self.percentual}%"

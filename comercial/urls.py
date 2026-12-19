@@ -15,5 +15,7 @@ urlpatterns = [
     path("empresas/lote/", views.empresas_lote, name="central_empresas_lote"),
     path("empresas/<int:pk>/", views.empresa_ficha, name="central_empresa_ficha"),
     path("contatos/", views.contatos, name="central_contatos"),
+    path("metas/", views.metas, name="central_metas"),
+    path("metas/gestao/", views.gestao_metas, name="central_gestao_metas"),
     path("contatos/lote/", views.contatos_lote, name="central_contatos_lote"),
 ]

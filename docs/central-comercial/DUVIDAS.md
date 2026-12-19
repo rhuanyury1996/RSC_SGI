@@ -43,3 +43,9 @@ Todas as dúvidas D-01 a D-22 ficaram com o padrão, exceto:
 | D-25 | Tipo de proposta padrão dos produtos DPR e OTILINE (ST, SC ou TC)? | Em branco: o vendedor escolhe ao abrir a proposta | Não |
 | D-26 | Qual percentual de desconto exige aprovação do gestor? | 10% (editável em Configurações) | Não |
 | D-27 | Cartão antigo sem responsável: quem assume? | O gestor (rfloriano), marcado para revisão | Não |
+
+## Fase 3 — decisões tomadas sem resposta (confirmar)
+- **Limite do amarelo no no-show** (indicador "menor é melhor"): usei verde até o máximo, amarelo até 125% do máximo, vermelho acima. A spec manda só "inverter".
+- **Reunião agendada:** conta ligações com resultado "agendou reunião" mais reuniões criadas à mão; a reunião que o sistema cria a partir da ligação não conta de novo.
+- **Follow-up:** contato concluído em oportunidade que está hoje numa etapa de negociação (usa a etapa atual, não a da data do contato).
+- **Divisão inicial das metas:** igual entre vendedores existentes na migração; o gestor ajusta em Gestão de metas.

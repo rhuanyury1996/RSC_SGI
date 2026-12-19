@@ -147,3 +147,11 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .central .ui-tabs-list .ui-tabs-trigger[data-state="inactive"] { background: transparent; color: color-mix(in srgb, var(--foreground) 60%, transparent); box-shadow: none; font-family: inherit; cursor: pointer; }
 .central .ui-tabs-list .ui-tabs-trigger[data-state="inactive"]:hover { color: var(--foreground); }
 .central button.ui-tabs-trigger { font-family: inherit; cursor: pointer; }
+
+/* Placar e cores de ritmo */
+.central .ui-dot.neutro { background: #a3a3a3; }
+.central .ui-bar { position: relative; height: .5rem; margin-top: .5rem; border-radius: 9999px; background: var(--muted); }
+.central .ui-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #a3a3a3; }
+.central .ui-bar.verde i { background: #15803d; } .central .ui-bar.amarelo i { background: #d97706; } .central .ui-bar.vermelho i { background: #c0392b; }
+.central .ui-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--foreground); }
+.central .ui-dot.verde { background: #15803d; } .central .ui-dot.amarelo { background: #d97706; } .central .ui-dot.vermelho { background: #c0392b; }
