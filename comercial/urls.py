@@ -21,6 +21,7 @@ urlpatterns = [
     path("propostas/<int:pk>/status/", views.proposta_status, name="central_proposta_status"),
     path("propostas/<int:pk>/anexo/", views.proposta_anexar, name="central_proposta_anexar"),
     path("propostas/<int:pk>/arquivo/", views.proposta_download, name="central_proposta_download"),
+    path("gestor/", views.gestor, name="central_gestor"),
     path("metas/", views.metas, name="central_metas"),
     path("metas/gestao/", views.gestao_metas, name="central_gestao_metas"),
     path("contatos/lote/", views.contatos_lote, name="central_contatos_lote"),

@@ -52,3 +52,8 @@ def pct(valor, casas=0):
     if n is None:
         return "—"
     return f"{formatar_numero(n * 100, int(casas))}%"
+
+
+@register.filter
+def get_item(dicionario, chave):
+    return dicionario.get(chave, 0)

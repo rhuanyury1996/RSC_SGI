@@ -1,0 +1,58 @@
+{% extends "comercial/base_central.html" %}
+{% load comercial_fmt %}
+{% block central_titulo %}Painel do gestor{% endblock %}
+{% block central_conteudo %}
+<form method="get" class="ui-card"><div class="ui-card-content ui-toolbar">
+  <div class="ui-field"><label class="ui-label" for="g-v">Vendedor</label><select id="g-v" class="ui-select" name="vendedor" data-auto><option value="">Equipe toda</option>{% for v in vendedores %}<option value="{{ v.pk }}" {% if v.pk == vendedor.pk %}selected{% endif %}>{{ v.nome_completo }}</option>{% endfor %}</select></div>
+  <div class="ui-field"><label class="ui-label" for="g-de">De</label><input id="g-de" class="ui-input" type="date" name="de" value="{{ de|date:'Y-m-d' }}"></div>
+  <div class="ui-field"><label class="ui-label" for="g-ate">Até</label><input id="g-ate" class="ui-input" type="date" name="ate" value="{{ ate|date:'Y-m-d' }}"></div>
+  <input type="hidden" name="uf" value="{{ uf }}"><input type="hidden" name="metrica" value="{{ metrica }}">
+  <button class="ui-btn" data-variant="secondary">Aplicar</button>
+</div></form>
+
+<div class="ui-grid">
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Pipeline em aberto</div><div class="ui-stat">{{ ind.aberto|brl }}</div><div class="ui-card-description">{{ ind.qtd }} oportunidades · ponderado {{ ind.ponderado|brl }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Previsão do mês (ponderada)</div><div class="ui-stat">{{ ind.previsao_mes|brl }}</div><div class="ui-card-description">meta mensal {{ ind.meta_mes|brl }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Vendas no ano</div><div class="ui-stat"><span class="ui-dot {{ ind.cor_ano }}"></span> {{ ind.vendido_ano|brl }}</div><div class="ui-card-description">meta {{ ind.meta_ano|brl }}{% if ind.pct_ano is not None %} · {{ ind.pct_ano|floatformat:1 }}%{% endif %}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Cobertura do pipeline</div><div class="ui-stat">{% if ind.cobertura is None %}—{% else %}{{ ind.cobertura|floatformat:1 }}×{% endif %}</div><div class="ui-card-description">{% if ind.cobertura_alerta %}<b style="color:#c0392b">Abaixo de 3×: pipeline curto para a meta</b>{% else %}ponderado ÷ meta restante{% endif %}</div></div></div>
+</div>
+
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Negócios mais críticos</h2><div class="ui-card-description">Risco = dias de próxima ação vencida + dias sem contato</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Empresa</th><th>Carteira</th><th>Etapa</th><th>Responsável</th><th>Ação vencida</th><th>Sem contato</th><th>Risco</th></tr></thead><tbody>
+{% for c in criticas %}<tr data-gaveta="{{ c.opp.pk }}" style="cursor:pointer"><td>{{ c.opp.empresa.nome }}</td><td>{{ c.opp.carteira.nome }}</td><td>{{ c.opp.etapa.nome }}</td><td>{{ c.opp.responsavel.nome_completo }}</td><td>{{ c.vencida }} d</td><td>{{ c.sem_contato }} d</td><td><b>{{ c.risco }}</b></td></tr>
+{% empty %}<tr><td colspan="7" class="muted">Nenhuma oportunidade aberta.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="ui-card-content"><a href="?{{ qs_base }}&todas={{ todas|yesno:'0,1' }}">{% if todas %}Ver só as 10 mais críticas{% else %}Ver todas{% endif %}</a></div></section>
+
+<section class="ui-card"><div class="ui-card-header" style="display:flex;justify-content:space-between;gap:1rem"><div><h2 class="ui-card-title">Mapa por UF</h2><div class="ui-card-description">Um quadrado por estado; clique para ver por que a região pesa.</div></div>
+<div class="ui-tabs-list" role="group" aria-label="Métrica">{% for v, l in metricas %}<a class="ui-tabs-trigger" data-state="{% if v == metrica %}active{% else %}inactive{% endif %}" href="?{{ qs_sem_metrica }}&metrica={{ v }}">{{ l }}</a>{% endfor %}</div></div>
+<div class="ui-card-content"><div class="ui-uf-grade">{% for c in grade %}<a class="ui-uf" href="?{{ qs_sem_uf }}&uf={{ c.uf }}" data-sel="{% if c.uf == uf %}1{% else %}0{% endif %}" style="--n:{{ c.nivel }}" title="{{ c.uf }}: {{ c.valor_fmt }}"><b>{{ c.uf }}</b><span>{{ c.valor_fmt }}</span></a>{% endfor %}</div>
+{% if regiao %}<div class="ui-alert" style="margin-top:1rem"><b>Por que {{ regiao.uf }}?</b> {{ regiao.frase }}
+<div class="ui-grid" style="margin-top:.75rem">
+<div><b>Atividades por segmento</b>{% for r in regiao.segmentos %}<div>{{ r.empresa__nicho__nome|default:"Sem segmento" }}: {{ r.n }}</div>{% empty %}<div class="muted">—</div>{% endfor %}</div>
+<div><b>Pipeline por produto</b>{% for r in regiao.por_produto %}<div>{{ r.produto__nome|default:r.carteira__nome }}: {{ r.t|brl }}</div>{% empty %}<div class="muted">—</div>{% endfor %}</div>
+<div><b>Origem das oportunidades</b>{% for k, n in regiao.origens.items %}<div>{{ k }}: {{ n }}</div>{% empty %}<div class="muted">—</div>{% endfor %}</div>
+<div><b>Empresas mais trabalhadas</b>{% for r in regiao.trabalhadas %}<div>{{ r.empresa__nome }}: {{ r.n }}</div>{% empty %}<div class="muted">—</div>{% endfor %}</div></div></div>{% endif %}</div></section>
+
+<section class="ui-card"><div class="ui-card-header" style="display:flex;justify-content:space-between"><h2 class="ui-card-title">Pipeline por produto × vendedor</h2>
+<div class="ui-tabs-list"><a class="ui-tabs-trigger" data-state="{% if not pond %}active{% else %}inactive{% endif %}" href="?{{ qs_sem_pond }}&pond=0">Aberto</a><a class="ui-tabs-trigger" data-state="{% if pond %}active{% else %}inactive{% endif %}" href="?{{ qs_sem_pond }}&pond=1">Ponderado</a></div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Produto</th>{% for vid, nome in pxv.vendedores %}<th>{{ nome }}</th>{% endfor %}</tr></thead><tbody>
+{% for nome, cols in pxv.linhas %}<tr><td>{{ nome }}</td>{% for vid, n in pxv.vendedores %}<td>{{ cols|get_item:vid|brl }}</td>{% endfor %}</tr>{% empty %}<tr><td class="muted">Sem pipeline.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="ui-card-content"><b>Maiores em aberto:</b> {% for o in maiores %}{{ o.empresa.nome }} ({{ o.valor_brl_calc|brl }}){% if not forloop.last %} · {% endif %}{% endfor %}</div></section>
+
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Ligações por semana</h2><div class="ui-card-description">Últimas 8 semanas contra a meta de {{ lig.meta }} por vendedor</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Vendedor</th>{% for s in lig.semanas %}<th>{{ s|date:"d/m" }}</th>{% endfor %}</tr></thead><tbody>
+{% for v, nums in lig.linhas %}<tr><td>{{ v.nome_completo }}</td>{% for n in nums %}<td><span class="ui-dot {% if n >= lig.meta %}verde{% elif n >= lig.meta80 %}amarelo{% else %}vermelho{% endif %}"></span> {{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div></section>
+
+<div class="ui-grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Funil da ligação à venda</h2></div><div class="ui-card-content ui-stack">
+{% for e in funil %}<div style="display:flex;justify-content:space-between"><span>{{ e.nome }}</span><span><b>{{ e.qtd }}</b>{% if e.taxa is not None %} <span class="muted">({{ e.taxa|floatformat:0 }}% da etapa anterior)</span>{% endif %}</span></div>{% endfor %}</div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Ganhos e perdas</h2></div><div class="ui-card-content ui-stack">
+<div>Ganhas: <b>{{ gp.ganhas }}</b> · {{ gp.valor_ganho|brl }}</div><div>Perdidas: <b>{{ gp.perdidas }}</b> · {{ gp.valor_perdido|brl }}</div>
+<div>Taxa de ganho: <b>{% if gp.taxa_ganho is None %}—{% else %}{{ gp.taxa_ganho|floatformat:0 }}%{% endif %}</b></div>
+<div><b>Motivos de perda</b>{% for m, n in gp.motivos %}<div>{{ m }}: {{ n }}</div>{% empty %}<div class="muted">Nenhuma perda no período.</div>{% endfor %}</div></div></section></div>
+
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Desempenho por origem</h2><div class="ui-card-description">Oportunidades criadas no período</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Origem</th><th>Oportunidades</th><th>Com proposta</th><th>Ganhas</th><th>Valor ganho</th></tr></thead><tbody>
+{% for o in origens %}<tr><td>{{ o.origem }}</td><td>{{ o.leads }}</td><td>{{ o.propostas }}</td><td>{{ o.ganhas }}</td><td>{{ o.valor|brl }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">Nada no período.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<p class="muted">Ainda não calculados: CAC por canal e investimentos mapeados (faltam horas e gastos por canal), desempenho por evento (Fase 6).</p>
+{% endblock %}

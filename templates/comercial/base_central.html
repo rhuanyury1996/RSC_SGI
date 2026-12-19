@@ -14,7 +14,8 @@
     <a class="ui-tabs-trigger" data-state="{% if aba == 'contatos' %}active{% else %}inactive{% endif %}" href="{% url 'central_contatos' %}">Contatos</a>
     <a class="ui-tabs-trigger" data-state="{% if aba == 'propostas' %}active{% else %}inactive{% endif %}" href="{% url 'central_propostas' %}">Orçamentos</a>
     <a class="ui-tabs-trigger" data-state="{% if aba == 'metas' %}active{% else %}inactive{% endif %}" href="{% url 'central_metas' %}">Metas</a>
-    {% if request.eh_gestor %}<a class="ui-tabs-trigger" data-state="{% if aba == 'gestao' %}active{% else %}inactive{% endif %}" href="{% url 'central_gestao_metas' %}">Gestão de metas</a>{% endif %}
+    {% if request.eh_gestor %}<a class="ui-tabs-trigger" data-state="{% if aba == 'gestor' %}active{% else %}inactive{% endif %}" href="{% url 'central_gestor' %}">Painel do gestor</a>
+    <a class="ui-tabs-trigger" data-state="{% if aba == 'gestao' %}active{% else %}inactive{% endif %}" href="{% url 'central_gestao_metas' %}">Gestão de metas</a>{% endif %}
   </nav>
   {% block central_conteudo %}{% endblock %}
   {% include "comercial/_dialogos.html" %}

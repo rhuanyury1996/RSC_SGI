@@ -99,8 +99,10 @@ def _contagens(vendedor, ini: date, fim: date) -> dict:
     concluida = Q(status=StatusAtividade.CONCLUIDA, data_hora__gte=a, data_hora__lt=b)
     ligacao = concluida & Q(tipo=TipoAtividade.LIGACAO)
     reuniao = Q(tipo=TipoAtividade.REUNIAO)
-    return AtividadeComercial.objects.filter(vendedor=vendedor).aggregate(
+    qs = AtividadeComercial.objects.filter(vendedor=vendedor) if vendedor else AtividadeComercial.objects.all()
+    return qs.aggregate(
         ligacoes=Count("id", filter=ligacao),
+        conversas=Count("id", filter=ligacao & Q(resultado__in=(ResultadoAtividade.ATENDEU, ResultadoAtividade.AGENDOU_REUNIAO))),
         com_material=Count("id", filter=ligacao & Q(material_enviado=True)),
         agendadas=Count("id", filter=ligacao & Q(resultado=ResultadoAtividade.AGENDOU_REUNIAO))
         + Count("id", filter=reuniao & Q(criado_em__gte=a, criado_em__lt=b) & ~Q(origem_registro=OrigemRegistro.SISTEMA)),

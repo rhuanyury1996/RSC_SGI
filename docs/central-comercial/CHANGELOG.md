@@ -93,3 +93,14 @@
 2. A oportunidade foi a "Proposta solicitada". Mude o status até **→ Enviada**: vai a "Proposta enviada".
 3. **→ Aceita** pede o valor final; **→ Recusada** pede o motivo.
 4. **Anexar** um PDF e baixar de volta.
+
+## Fase 5 — Painel do gestor (branch `central-comercial/fase-5`, a partir da fase-4)
+
+**Novo** (`/comercial/central/gestor/`, só gestor; vendedor recebe 403)
+- Filtro por vendedor e período. Indicadores: pipeline em aberto, ponderado, previsão do mês contra a meta mensal, vendas no ano contra a meta e **cobertura** (ponderado ÷ meta restante, alerta abaixo de 3×).
+- **Negócios mais críticos** (risco = dias de ação vencida + dias sem contato), 10 ou todos.
+- **Mapa em grade por UF** com métrica alternável (atividades, oportunidades, pipeline) e o painel **Por que essa região?** (segmentos, pipeline por produto, origens, empresas mais trabalhadas, frase-resumo).
+- Pipeline por produto × vendedor (aberto ou ponderado) e maiores em aberto; ligações das últimas 8 semanas contra a meta; funil ligação → venda com a taxa entre etapas; ganhos e perdas com motivos; desempenho por origem.
+- Só leitura e agregações; sem migração. Testes com dados fixos e contas feitas à mão.
+
+**Fica de fora:** CAC por canal e investimentos mapeados (não há horas nem gastos por canal no sistema), desempenho por evento (Fase 6). A meta mensal é a anual ÷ 12 (DUVIDAS).

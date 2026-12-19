@@ -155,3 +155,10 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .central .ui-bar.verde i { background: #15803d; } .central .ui-bar.amarelo i { background: #d97706; } .central .ui-bar.vermelho i { background: #c0392b; }
 .central .ui-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--foreground); }
 .central .ui-dot.verde { background: #15803d; } .central .ui-dot.amarelo { background: #d97706; } .central .ui-dot.vermelho { background: #c0392b; }
+
+/* Mapa em grade por UF */
+.central .ui-uf-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: .375rem; }
+.central .ui-uf { display: grid; gap: .125rem; padding: .5rem; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); text-decoration: none; color: var(--foreground);
+  background: color-mix(in srgb, #2563eb calc(var(--n) * 18%), #fff); }
+.central .ui-uf span { font-size: .6875rem; color: color-mix(in srgb, var(--foreground) 70%, transparent); }
+.central .ui-uf[data-sel="1"] { outline: 2px solid var(--foreground); }

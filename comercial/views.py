@@ -15,13 +15,13 @@ from crm.choices import ESTADOS_BR
 from crm.models import Contato, Empresa, PapelCompra, StatusConta
 from funcionarios.models import Funcionario
 
-from .migracao import GRUPO_VENDEDOR
+from .migracao import GRUPO_VENDEDOR, UF_REGIAO
 from .models import (
     DesdobramentoMeta, Meta, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
-from .services import kpis, oportunidades as svc, propostas as propostas_svc
+from .services import kpis, oportunidades as svc, painel, propostas as propostas_svc
 
 SO_LEITURA = "Esta oportunidade é de outro vendedor: só leitura."
 
@@ -546,3 +546,53 @@ def proposta_download(request, pk):
     r = HttpResponse(bytes(p.arquivo), content_type="application/octet-stream")
     r["Content-Disposition"] = f'attachment; filename="{p.nome_arquivo}"'
     return r
+
+
+# ------------------------------------------------------------------ painel do gestor
+
+METRICAS = (("atividades", "Atividades"), ("oportunidades", "Oportunidades"), ("pipeline", "Pipeline"))
+
+
+def _data_get(txt, padrao):
+    try:
+        return date.fromisoformat(txt)
+    except (TypeError, ValueError):
+        return padrao
+
+
+@gestor_required
+def gestor(request):
+    from urllib.parse import urlencode
+
+    from .templatetags.comercial_fmt import brl
+
+    g, hoje = request.GET, timezone.localdate()
+    vendedores = list(_vendedores_comerciais())
+    vendedor = next((v for v in vendedores if str(v.pk) == g.get("vendedor")), None)
+    ate = _data_get(g.get("ate"), hoje)
+    de = min(_data_get(g.get("de"), date(ate.year, 1, 1)), ate)
+    metrica = g.get("metrica") if g.get("metrica") in dict(METRICAS) else "atividades"
+    uf = g.get("uf", "").upper() if g.get("uf", "").upper() in UF_REGIAO else ""
+    pond, todas = g.get("pond") == "1", g.get("todas") == "1"
+    taxa = ParametroComercial.atual().taxa_euro
+
+    mapa = painel.mapa_por_uf(vendedor, de, ate, taxa)
+    maximo = max((v[metrica] for v in mapa.values()), default=0) or 1
+    grade = [{"uf": u, "nivel": 0 if not mapa.get(u, {}).get(metrica) else 1 + int(4 * mapa[u][metrica] / maximo),
+              "valor_fmt": brl(mapa.get(u, {}).get(metrica, 0)) if metrica == "pipeline" else mapa.get(u, {}).get(metrica, 0)}
+             for u in sorted(UF_REGIAO)]
+    base = {"vendedor": vendedor.pk if vendedor else "", "de": de.isoformat(), "ate": ate.isoformat(), "uf": uf,
+            "metrica": metrica, "pond": int(pond), "todas": int(todas)}
+    sem = lambda *chaves: urlencode({k: v for k, v in base.items() if k not in chaves})
+    lig = painel.ligacoes_por_semana(vendedores if not vendedor else [vendedor], hoje)
+    lig["meta80"] = lig["meta"] * 0.8
+    return render(request, "comercial/gestor.html", {
+        "aba": "gestor", "vendedores": vendedores, "vendedor": vendedor, "de": de, "ate": ate, "uf": uf, "metrica": metrica,
+        "metricas": METRICAS, "pond": pond, "todas": todas, "grade": grade,
+        "ind": painel.indicadores(vendedor, ate), "criticas": painel.criticas(vendedor, hoje, None if todas else 10),
+        "regiao": painel.por_que_regiao(uf, vendedor, de, ate, taxa) if uf else None,
+        "pxv": painel.produto_x_vendedor(taxa, pond), "maiores": painel.maiores_abertos(vendedor, taxa), "lig": lig,
+        "funil": painel.funil(vendedor, de, ate), "gp": painel.ganhos_e_perdas(vendedor, de, ate, taxa),
+        "origens": painel.por_origem(vendedor, de, ate, taxa),
+        "qs_base": sem("todas"), "qs_sem_metrica": sem("metrica"), "qs_sem_uf": sem("uf"), "qs_sem_pond": sem("pond"),
+        **_contexto_dialogos(request)})

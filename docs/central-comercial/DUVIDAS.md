@@ -49,3 +49,4 @@ Todas as dúvidas D-01 a D-22 ficaram com o padrão, exceto:
 - **Reunião agendada:** conta ligações com resultado "agendou reunião" mais reuniões criadas à mão; a reunião que o sistema cria a partir da ligação não conta de novo.
 - **Follow-up:** contato concluído em oportunidade que está hoje numa etapa de negociação (usa a etapa atual, não a da data do contato).
 - **Divisão inicial das metas:** igual entre vendedores existentes na migração; o gestor ajusta em Gestão de metas.
+- **Meta mensal do painel:** usei a meta anual ÷ 12, sem sazonalidade.
