@@ -155,8 +155,9 @@ def carteira(request):
     for i in itens:
         i["editavel"] = _editavel(request, i["opp"])
     anos = Oportunidade.objects.order_by("-ano_referencia").values_list("ano_referencia", flat=True).distinct()
+    sel = Carteira.objects.filter(pk=int(f["carteira"])).first() if f["carteira"].isdigit() else None
     return render(request, "comercial/carteira.html", {
-        "aba": "carteira", "f": f, "itens": itens, "hoje_data": timezone.localdate(), "colunas": colunas, "etapas": etapas,
+        "aba": "carteira", "carteira_sel": sel, "f": f, "itens": itens, "hoje_data": timezone.localdate(), "colunas": colunas, "etapas": etapas,
         "resumo": svc.resumo_pipeline(qs), "anos": anos,
         "dias_frio": ParametroComercial.atual().semaforo_amarelo_ate_dias,
         **_contexto_dialogos(request),

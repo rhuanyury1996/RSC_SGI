@@ -119,3 +119,17 @@
 2. Escolha um mês futuro (ex.: 04/2027), mude Ligações para 60 e salve: o histórico de vigências mostra 01/2020 = 40 e 04/2027 = 60.
 3. Volte para 03/2027: o formulário mostra 40.
 4. Entre como vendedor: o item Central Comercial aparece em Operação; um usuário fora dos grupos não vê o item.
+
+## Menu próprio da Central, Carteira no padrão do SGI e Metas mais claras (branch `central-comercial/menu-e-carteira`)
+
+**Novo**
+- **Menu lateral da Central:** ao entrar na Central (ou em Empresas, Contatos, Listas e Orçamentos GEXCON/RAVEN, quando aberto por quem tem acesso à Central) o menu lateral troca para o dela: Meu dia, Carteira (uma entrada por carteira), Orçamentos, Empresas, Contatos, Listas, Metas e, para o gestor, Painel do gestor e Gestão de metas. Link "Menu principal do SGI" no topo.
+- O grupo **Área Comercial** some do menu principal para quem tem acesso à Central; quem não tem continua vendo o grupo antigo. A barra de abas da Central saiu (o menu lateral a substitui).
+- **Carteira** com o quadro no estilo dos funis do SGI (colunas com borda colorida, etapa numerada, cartão com valor em destaque), mantendo arrastar, seletor de etapa e gaveta.
+- **Metas:** um cartão por vendedor (semana e mês) com barra de progresso e frase de apoio ("Faltam 40 · ritmo de hoje: 16", "Meta batida", "Limite de 20%"); metas anuais em um cartão por meta, com realizado, meta, percentual e equivalente em reais.
+
+**Teste manual rápido**
+1. Entre como gestor: o menu principal tem só "Central Comercial" (em Operação) e não tem "Área Comercial".
+2. Clique nele: o menu lateral troca; Carteira > DPR Engenharia abre o quadro daquela carteira.
+3. Abra Listas e Orçamentos GEXCON: o menu da Central continua.
+4. Abra Metas: cartões por vendedor e por meta anual.

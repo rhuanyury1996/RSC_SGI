@@ -87,8 +87,21 @@ def _pct(parte, todo):
     return None if not todo else Decimal(parte) * 100 / Decimal(todo)
 
 
+def _dica(realizado, alvo, esperado, fmt, menor_melhor) -> str:
+    """Frase curta que diz se está bem ou mal, sem o gestor precisar interpretar o número."""
+    if realizado is None:
+        return "Ainda sem base para medir"
+    if menor_melhor:
+        return f"Limite de {alvo}%"
+    if fmt == "pct":
+        return f"Mínimo de {alvo}%"
+    if realizado >= alvo:
+        return "Meta batida"
+    return f"Faltam {alvo - realizado} · ritmo de hoje: {round(float(alvo) * float(esperado))}"
+
+
 def _cartao(nome, realizado, alvo, esperado, fmt="n", menor_melhor=False):
-    return {"nome": nome, "realizado": realizado, "alvo": alvo, "fmt": fmt,
+    return {"nome": nome, "realizado": realizado, "alvo": alvo, "fmt": fmt, "dica": _dica(realizado, alvo, esperado, fmt, menor_melhor),
             "cor": cor(realizado, alvo, esperado, menor_melhor), "esperado": esperado * 100,
             "pct": None if realizado is None or not alvo else min(Decimal(realizado) * 100 / Decimal(alvo), Decimal(100))}
 

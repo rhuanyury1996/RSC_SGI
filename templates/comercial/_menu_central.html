@@ -1,0 +1,50 @@
+<a class="nav-link" href="{% url 'home' %}" title="Voltar ao menu principal">
+  <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+  <span class="nav-text">Menu principal do SGI</span>
+</a>
+<details class="nav-group" open>
+  <summary class="nav-group-summary"><span class="nav-group-label">Central Comercial</span><span class="nav-funil-caret" aria-hidden="true"></span></summary>
+  <div class="nav-group-body">
+    <a class="nav-link {% if central_url == 'central_meu_dia' %}active{% endif %}" href="{% url 'central_meu_dia' %}" title="Meu dia">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nav-text">Meu dia</span></a>
+    <details class="nav-funis-root" open>
+      <summary class="nav-funis-root-summary">
+        <a class="nav-link nav-funis-root-link {% if central_url == 'central_carteira' and not central_carteira_sel %}active{% endif %}" href="{% url 'central_carteira' %}?ano={{ central_ano }}" title="Carteira" onclick="event.stopPropagation()">
+          {% include "partials/icon_trofeu.html" %}<span class="nav-text">Carteira</span></a>
+        <span class="nav-funil-caret" aria-hidden="true"></span>
+      </summary>
+      <div class="nav-funis">
+        {% for c in central_carteiras %}<a class="nav-link nav-sub {% if central_url == 'central_carteira' and central_carteira_sel == c.pk|stringformat:'s' %}active{% endif %}" href="{% url 'central_carteira' %}?carteira={{ c.pk }}&ano={{ central_ano }}" title="{{ c.nome }}">
+          {% include "partials/icon_trofeu.html" %}<span class="nav-text">{{ c.nome }}</span></a>{% endfor %}
+      </div>
+    </details>
+    <a class="nav-link {% if central_url == 'central_propostas' %}active{% endif %}" href="{% url 'central_propostas' %}" title="Orçamentos">
+      <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 9h7M10 13h7M10 17h4"/></svg><span class="nav-text">Orçamentos</span></a>
+    <a class="nav-link {% if central_url == 'central_empresas' or central_url == 'central_empresa_ficha' %}active{% endif %}" href="{% url 'central_empresas' %}" title="Empresas">
+      {% include "partials/icon_trofeu.html" %}<span class="nav-text">Empresas</span></a>
+    <a class="nav-link {% if central_url == 'central_contatos' %}active{% endif %}" href="{% url 'central_contatos' %}" title="Contatos">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.9-3 3-4.5 5.5-4.5S13.6 16 14.5 19"/><circle cx="17" cy="9" r="2.2"/><path d="M16 14.2c1.7.3 3.1 1.4 3.8 3.3"/></svg><span class="nav-text">Contatos</span></a>
+    <a class="nav-link {% if central_url == 'crm_listas' %}active{% endif %}" href="{% url 'crm_listas' %}" title="Listas">
+      <svg viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12"/><circle cx="4.5" cy="7" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17" r="1"/></svg><span class="nav-text">Listas</span></a>
+  </div>
+</details>
+<details class="nav-group" open>
+  <summary class="nav-group-summary"><span class="nav-group-label">Metas e gestão</span><span class="nav-funil-caret" aria-hidden="true"></span></summary>
+  <div class="nav-group-body">
+    <a class="nav-link {% if central_url == 'central_metas' %}active{% endif %}" href="{% url 'central_metas' %}" title="Metas">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span class="nav-text">Metas</span></a>
+    {% if central_gestor %}<a class="nav-link {% if central_url == 'central_gestor' %}active{% endif %}" href="{% url 'central_gestor' %}" title="Painel do gestor">
+      <svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"/></svg><span class="nav-text">Painel do gestor</span></a>
+    <a class="nav-link {% if central_url == 'central_gestao_metas' %}active{% endif %}" href="{% url 'central_gestao_metas' %}" title="Gestão de metas">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 12h2M18 12h2M12 4v2M12 18v2M6.5 6.5l1.5 1.5M16 16l1.5 1.5M17.5 6.5 16 8M8 16l-1.5 1.5"/></svg><span class="nav-text">Gestão de metas</span></a>{% endif %}
+  </div>
+</details>
+<details class="nav-group" open>
+  <summary class="nav-group-summary"><span class="nav-group-label">Orçamentos de produtos</span><span class="nav-funil-caret" aria-hidden="true"></span></summary>
+  <div class="nav-group-body">
+    <a class="nav-link {% if central_url == 'orcamentos' or central_url == 'orcamento_novo' %}active{% endif %}" href="{% url 'orcamentos' %}" title="Orçamentos GEXCON">
+      <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 9h7M10 13h7M10 17h4"/></svg><span class="nav-text">Orçamentos GEXCON</span></a>
+    <a class="nav-link {% if 'raven' in central_url %}active{% endif %}" href="{% url 'orcamentos_raven' %}" title="Orçamentos RAVEN">
+      <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 10l2.5 2.5L17 8M10 17h7"/></svg><span class="nav-text">Orçamentos RAVEN</span></a>
+  </div>
+</details>
