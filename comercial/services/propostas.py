@@ -10,14 +10,15 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import (
-    ContadorProposta, EtapaFunil, Proposta, StatusProposta, TipoEtapa, TipoProposta,
+    ContadorProposta, EtapaFunil, ParametroComercial, Proposta, StatusProposta, TipoEtapa, TipoProposta,
 )
 from . import oportunidades as svc
 from .cambio import taxa_para
 
 TRANSICOES = {
     StatusProposta.ELABORACAO: {"emitida", "cancelada"},
-    StatusProposta.EMITIDA: {"enviada", "cancelada"},
+    StatusProposta.EMITIDA: {"aprovacao", "enviada", "cancelada"},
+    StatusProposta.APROVACAO: {"enviada", "emitida", "cancelada"},
     StatusProposta.ENVIADA: {"aceita", "recusada", "cancelada"},
 }
 LIMITE_ANEXO = 10 * 1024 * 1024
@@ -87,9 +88,18 @@ def abrir(opp, *, tipo: str, servico: str = "", autor=None, hoje: date | None = 
 
 @transaction.atomic
 def mudar_status(proposta: Proposta, novo: str, *, autor=None, valor_final: Decimal | None = None,
-                 motivo_perda: str = "", detalhe_perda: str = "") -> Proposta:
+                 motivo_perda: str = "", detalhe_perda: str = "", gestor: bool = True) -> Proposta:
     if novo not in TRANSICOES.get(proposta.status, ()):
         raise ValidationError({"status": f"De \"{proposta.get_status_display()}\" não dá para ir a esse status."})
+    if novo == StatusProposta.ENVIADA and not gestor and ParametroComercial.atual().exige_aprovacao_proposta:
+        raise ValidationError({"status": "A proposta só sai com a aprovação do gestor: peça a aprovação primeiro."})
+    if novo == StatusProposta.ENVIADA and proposta.status == StatusProposta.APROVACAO and not gestor:
+        raise ValidationError({"status": "Só o gestor aprova o envio."})
+    if novo == StatusProposta.EMITIDA and proposta.status == StatusProposta.APROVACAO and not gestor:
+        raise ValidationError({"status": "Só o gestor devolve a proposta."})
+    if novo == StatusProposta.ENVIADA and gestor:
+        proposta.aprovada_por, proposta.aprovada_em = autor, timezone.now()
+        proposta.save(update_fields=["aprovada_por", "aprovada_em"])
     opp = proposta.oportunidade
     opp.refresh_from_db()  # uma tentativa recusada antes pode ter deixado a instância alterada só em memória
     if novo == StatusProposta.ENVIADA:

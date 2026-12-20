@@ -169,3 +169,13 @@
 - **Painel do gestor:** pipeline por cliente, atividade por oportunidade (as menos trabalhadas) e pós-venda com o que já é registrado.
 - Migração `0012` (campos de confirmação em `Oportunidade` e modelo `Comissao`). Reversão: `migrate comercial 0011`. Não rodada em produção.
 - **Decisão assumida (DUVIDAS):** base da comissão = valor fechado em R$; faixas por valor da venda (não acumulado do ano); só uma comissão por oportunidade.
+
+## P2 fluxo (branch `central-comercial/p2-fluxo`)
+
+- **Pasta da proposta:** caminho lógico `Comercial/Propostas/ano/cliente/número` (`Proposta.pasta`). A numeração automática já existia. Não cria pastas em disco: o PDF fica anexado à proposta.
+- **Aprovação do gestor:** novo status "Aguardando aprovação". Com a opção `exige_aprovacao_proposta` ligada (admin, Parâmetros comerciais; padrão desligada), o vendedor pede aprovação e só o gestor libera o envio. Fica gravado quem aprovou e quando.
+- **Prefixos:** ao ganhar, as propostas da oportunidade ganham "F - " no título; ao perder, "P - "; ao reabrir, o prefixo sai.
+- **OS automática:** ao ganhar abre uma Ordem de serviço (`OS-ano-número`) para a equipe técnica.
+- **Entrega concluída** (botão na gaveta): cria o aviso de faturamento liberado (`AvisoFaturamento`) e três tarefas ao vendedor: pesquisa de satisfação (3 dias), certificado de conclusão técnica (7 dias) e prospecção de adicional/novo negócio (30 dias).
+- Migração `0013`. Reversão: `migrate comercial 0012`.
+- **Pendências:** o aviso ao Financeiro é um registro na Central (o módulo Financeiro não foi tocado); falta uma tela de leitura dele no Financeiro. Vendas ganhas antes desta versão não têm OS.

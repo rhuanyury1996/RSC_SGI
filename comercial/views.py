@@ -22,7 +22,7 @@ from .models import (
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
-from .services import comissoes as comissoes_svc, kpis, oportunidades as svc, painel, propostas as propostas_svc
+from .services import comissoes as comissoes_svc, fluxo, kpis, oportunidades as svc, painel, propostas as propostas_svc
 
 SO_LEITURA = "Esta oportunidade é de outro vendedor: só leitura."
 
@@ -218,6 +218,15 @@ def oportunidade_etapa(request, pk):
         proxima_acao_data=_data(p.get("proxima_acao_data")),
         confirmacao=p.get("confirmacao", ""), confirmacao_ref=p.get("confirmacao_ref", ""),
     )
+    return JsonResponse({"ok": True})
+
+
+@acao_json
+def oportunidade_entrega(request, pk):
+    o = get_object_or_404(_base(), pk=pk)
+    if not _editavel(request, o) or not hasattr(o, "ordem_servico"):
+        return _negado()
+    fluxo.concluir_entrega(o.ordem_servico, request.funcionario)
     return JsonResponse({"ok": True})
 
 
@@ -598,7 +607,8 @@ def proposta_status(request, pk):
         return _negado()
     d = request.POST
     propostas_svc.mudar_status(p, d.get("status", ""), autor=request.funcionario, valor_final=_dec(d.get("valor_final")),
-                               motivo_perda=d.get("motivo_perda", ""), detalhe_perda=d.get("detalhe_perda", ""))
+                               motivo_perda=d.get("motivo_perda", ""), detalhe_perda=d.get("detalhe_perda", ""),
+                               gestor=request.eh_gestor)
     return JsonResponse({"ok": True})
 
 

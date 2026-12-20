@@ -10,7 +10,7 @@ from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, Q,
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from . import comissoes
+from . import comissoes, fluxo
 from .cambio import taxa_para
 from ..models import (
     PRAZO_FOLLOWUP_DIAS,
@@ -213,6 +213,7 @@ def mover_etapa(
     opp.full_clean()
     opp.save()
     comissoes.apurar(opp)
+    fluxo.apos_mudar_etapa(opp, etapa, autor)
     AtividadeComercial.objects.create(
         tipo=TipoAtividade.MUDANCA_ETAPA,
         titulo=f"Etapa: {anterior} → {etapa}",

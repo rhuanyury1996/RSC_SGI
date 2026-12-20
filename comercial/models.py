@@ -4,6 +4,7 @@ Empresa e Contato continuam no app `crm` (estendidos lá). Os cartões antigos
 (`crm.Oportunidade`) ficam só leitura; a oportunidade nova é `comercial.Oportunidade`.
 Responsáveis e autores apontam para `Funcionario`, como no resto do SGI.
 """
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -397,6 +398,9 @@ class ParametroComercial(models.Model):
     desconto_aprovacao_pct = models.DecimalField("Desconto que exige aprovação (%)", max_digits=5, decimal_places=2, default=Decimal("10"))
     custo_hora_cac = models.DecimalField("Custo-hora para o CAC (R$)", max_digits=10, decimal_places=2, default=Decimal("0"))
     meta_contas_alvo_trimestre = models.PositiveSmallIntegerField("Contas-alvo por vendedor e trimestre", default=30)
+    exige_aprovacao_proposta = models.BooleanField(
+        "Proposta só sai com aprovação do gestor", default=False,
+        help_text="Ligado: o vendedor pede aprovação e só o gestor libera o envio do PDF.")
     atualizado_em = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
 
@@ -808,6 +812,7 @@ class DesdobramentoMeta(models.Model):
 class StatusProposta(models.TextChoices):
     ELABORACAO = "elaboracao", "Em elaboração"
     EMITIDA = "emitida", "Emitida"
+    APROVACAO = "aprovacao", "Aguardando aprovação"
     ENVIADA = "enviada", "Enviada"
     ACEITA = "aceita", "Aceita"
     RECUSADA = "recusada", "Recusada"
@@ -835,6 +840,8 @@ class Proposta(models.Model):
     status = models.CharField("Status", max_length=12, choices=StatusProposta.choices, default=StatusProposta.ELABORACAO)
     moeda = models.CharField("Moeda", max_length=3, choices=Moeda.choices, default=Moeda.BRL)
     taxa_cambio = models.DecimalField("Taxa de câmbio usada (R$)", max_digits=8, decimal_places=4, null=True, blank=True, editable=False)
+    aprovada_por = models.ForeignKey(Funcionario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    aprovada_em = models.DateTimeField("Aprovada em", null=True, blank=True)
     nome_arquivo = models.CharField("Arquivo", max_length=200, blank=True)
     arquivo = models.BinaryField("Arquivo anexado", null=True, blank=True)
     emitida_por = models.ForeignKey(Funcionario, on_delete=models.SET_NULL, null=True, related_name="+")
@@ -847,6 +854,13 @@ class Proposta(models.Model):
 
     def __str__(self):
         return self.titulo
+
+    @property
+    def pasta(self) -> str:
+        """Caminho lógico para arquivar o PDF: Comercial/Propostas/ano/cliente/número."""
+        e = self.oportunidade.empresa
+        nome = re.sub(r'[\\/:*?"<>|]', "-", e.nome_curto or e.nome).strip()
+        return f"Comercial/Propostas/{self.ano}/{nome}/{self.codigo}"
 
 
 class StatusComissao(models.TextChoices):
@@ -876,3 +890,41 @@ class Comissao(models.Model):
 
     def __str__(self) -> str:
         return f"{self.vendedor} · {self.oportunidade} · R$ {self.valor_brl}"
+
+
+class StatusOS(models.TextChoices):
+    ABERTA = "aberta", "Aberta"
+    CONCLUIDA = "concluida", "Entrega concluída"
+
+
+class OrdemServico(models.Model):
+    """OS para a equipe técnica, aberta sozinha quando a venda é ganha."""
+
+    oportunidade = models.OneToOneField(Oportunidade, on_delete=models.PROTECT, related_name="ordem_servico")
+    numero = models.CharField("Número", max_length=30, unique=True, editable=False)
+    descricao = models.CharField("Escopo", max_length=300, blank=True)
+    status = models.CharField("Status", max_length=10, choices=StatusOS.choices, default=StatusOS.ABERTA)
+    aberta_em = models.DateTimeField(default=timezone.now)
+    concluida_em = models.DateTimeField(null=True, blank=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Ordem de serviço"
+        verbose_name_plural = "Ordens de serviço"
+        ordering = ["-aberta_em"]
+
+    def __str__(self) -> str:
+        return self.numero
+
+
+class AvisoFaturamento(models.Model):
+    """Aviso ao Financeiro de que a venda está liberada para faturar (o Financeiro só lê; nada é gravado nele)."""
+
+    oportunidade = models.OneToOneField(Oportunidade, on_delete=models.PROTECT, related_name="aviso_faturamento")
+    criado_em = models.DateTimeField(default=timezone.now)
+    visto_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Aviso de faturamento"
+        verbose_name_plural = "Avisos de faturamento"
+        ordering = ["-criado_em"]

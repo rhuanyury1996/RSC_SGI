@@ -32,6 +32,12 @@
       <div class="ui-field"><button class="ui-btn" data-variant="secondary">Confirmar fechamento</button></div>
       <p class="ui-form-error" role="alert" hidden style="flex-basis:100%"></p></form>{% endif %}{% endif %}</div>
   {% endif %}
+  {% if o.ganha and o.ordem_servico %}
+  <div class="ui-field"><label class="ui-label">Entrega</label>
+    <p><span class="ui-badge" {% if o.ordem_servico.status == "concluida" %}data-variant="secondary"{% endif %}>{{ o.ordem_servico.numero }} · {{ o.ordem_servico.get_status_display }}</span></p>
+    {% if o.ordem_servico.status == "aberta" and editavel %}<form method="post" action="{% url 'central_oportunidade_entrega' o.pk %}" data-ajax><button class="ui-btn" data-variant="secondary">Entrega concluída</button>
+      <p class="muted">Libera o faturamento e cria as tarefas de pesquisa, certificado e novo negócio.</p><p class="ui-form-error" role="alert" hidden></p></form>{% endif %}</div>
+  {% endif %}
   {% if o.aberta %}
   <form method="post" action="{% url 'central_oportunidade_temperatura' o.pk %}" data-ajax class="ui-row">
     <div class="ui-field" style="flex:2"><label class="ui-label">Temperatura <span class="muted">(prazo de contato: {{ prazo_dias }} dias)</span></label>

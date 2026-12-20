@@ -4,7 +4,7 @@ from simple_history.admin import SimpleHistoryAdmin
 from . import models
 
 for modelo in (models.Carteira, models.Produto, models.VinculoVendedor, models.ParametroComercial, models.EtapaFunil,
-               models.Territorio, models.TaxaCambio):
+               models.Territorio, models.TaxaCambio, models.OrdemServico, models.AvisoFaturamento):
     admin.site.register(modelo, SimpleHistoryAdmin)
 
 

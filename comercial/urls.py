@@ -10,6 +10,7 @@ urlpatterns = [
     path("oportunidades/<int:pk>/gaveta/", views.gaveta, name="central_gaveta"),
     path("oportunidades/<int:pk>/etapa/", views.oportunidade_etapa, name="central_oportunidade_etapa"),
     path("oportunidades/<int:pk>/confirmar-fechamento/", views.oportunidade_confirmar_fechamento, name="central_oportunidade_confirmar"),
+    path("oportunidades/<int:pk>/entrega/", views.oportunidade_entrega, name="central_oportunidade_entrega"),
     path("oportunidades/<int:pk>/temperatura/", views.oportunidade_temperatura, name="central_oportunidade_temperatura"),
     path("oportunidades/<int:pk>/proxima-acao/", views.oportunidade_proxima_acao, name="central_oportunidade_proxima_acao"),
     path("atividades/registrar/", views.atividade_registrar, name="central_atividade_registrar"),
