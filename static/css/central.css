@@ -2,15 +2,15 @@
    Tudo escopado em .central para não afetar o resto do SGI. Anatomia, variantes e tamanhos
    seguem button, input, select, label, badge, card, table e tabs do shadcn. */
 .central {
-  --background: #fff; --foreground: #0a0a0a;
-  --card: #fff; --card-foreground: #0a0a0a;
-  --primary: #111827; --primary-foreground: #fafafa;
-  --secondary: #f5f5f5; --secondary-foreground: #171717;
-  --muted: #f5f5f5; --muted-foreground: #737373;
-  --accent: #f5f5f5; --accent-foreground: #171717;
-  --destructive: #dc2626; --border: #e5e5e5; --input: #e5e5e5; --ring: #2563eb;
+  --background: #fff; --foreground: #1b1e2b;
+  --card: #fff; --card-foreground: #1b1e2b;
+  --primary: #4f6ef7; --primary-foreground: #fafafa;
+  --secondary: #f3f4f9; --secondary-foreground: #1b1e2b;
+  --muted: #f3f4f9; --muted-foreground: #8b90a0;
+  --accent: #e8ecfe; --accent-foreground: #3c57d6;
+  --destructive: #dc2626; --border: #eef0f5; --input: #e5e7f0; --ring: #4f6ef7;
   --success: #15803d; --warning: #c2410c;
-  --radius: 0.625rem;
+  --radius: 0.9rem;
   color: var(--foreground); font-size: 14px;
 }
 .central *, .central *::before, .central *::after { box-sizing: border-box; }
@@ -51,23 +51,25 @@
 .central .ui-dot.verde { background: var(--success); } .central .ui-dot.amarelo { background: #d97706; }
 
 /* Card */
-.central .ui-card { display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem 0; border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); background: var(--card); color: var(--card-foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.central .ui-card { display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem 0; border: 1px solid var(--border); border-radius: calc(var(--radius) + 6px); background: var(--card); color: var(--card-foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
 .central .ui-card-header { display: grid; gap: .5rem; padding: 0 1.5rem; }
 .central .ui-card-title { font-weight: 600; line-height: 1; margin: 0; font-size: 1rem; }
 .central .ui-card-description { font-size: .875rem; color: var(--muted-foreground); }
 .central .ui-card-content { padding: 0 1.5rem; }
 .central .ui-card-content.flush { padding: 0; }
 .central .ui-stat { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+.central .ui-stat-icon { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: var(--accent); color: var(--accent-foreground); margin-bottom: .6rem; }
+.central .ui-stat-icon svg { width: 1.15rem; height: 1.15rem; stroke: currentColor; fill: none; stroke-width: 1.8; }
 
 /* Table */
 .central .ui-table-container { position: relative; width: 100%; overflow-x: auto; }
 .central .ui-table { width: 100%; caption-side: bottom; border-collapse: collapse; font-size: .875rem; }
 .central .ui-table thead tr { border-bottom: 1px solid var(--border); }
-.central .ui-table th { text-transform: none; letter-spacing: normal; font-size: .875rem; background: transparent; height: 2.5rem; padding: 0 .5rem; text-align: left; vertical-align: middle; font-weight: 500; white-space: nowrap; color: var(--foreground); }
-.central .ui-table td { padding: .5rem; vertical-align: middle; white-space: nowrap; }
+.central .ui-table th { text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; background: transparent; height: 2.5rem; padding: 0 .5rem; text-align: left; vertical-align: middle; font-weight: 600; white-space: nowrap; color: var(--muted-foreground); }
+.central .ui-table td { padding: .65rem .5rem; vertical-align: middle; white-space: nowrap; }
 .central .ui-table tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
 .central .ui-table tbody tr:last-child { border-bottom: 0; }
-.central .ui-table tbody tr:hover { background: color-mix(in srgb, var(--muted) 50%, transparent); }
+.central .ui-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 
 /* Tabs (variante default) */
 .central .ui-tabs-list { display: inline-flex; height: 2.25rem; width: fit-content; align-items: center; justify-content: center; padding: 3px; border-radius: calc(var(--radius) - 2px); background: var(--muted); color: var(--muted-foreground); }
@@ -217,8 +219,9 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 
 /* ---- Paleta da marca (#003F86 → #0092BF → #008376). Temperatura: do mais escuro (muito quente) ao mais claro (muito frio) ---- */
 .central { --t-muito-quente: #003F86; --t-quente: #005493; --t-morno: #0068A2; --t-frio: #007DB0; --t-muito-frio: #0092BF; --marca-verde: #008376; --marca-gradiente: linear-gradient(135deg, #003F86 0%, #0092BF 100%); }
-.central .ui-btn:not([data-variant]) { background: var(--marca-gradiente); color: #fff; border: 0; }
-.central .ui-btn:not([data-variant]):hover { filter: brightness(1.08); }
+.central .ui-btn:not([data-variant]) { background: var(--primary); color: #fff; border: 0; border-radius: 999px; }
+.central .ui-btn:not([data-variant]):hover { background: #3c57d6; }
+.central .ui-btn[data-variant="outline"] { border-radius: 999px; }
 .central .ui-temp { display: inline-flex; align-items: center; padding: .125rem .5rem; border-radius: 9999px; font-size: .6875rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #fff; white-space: nowrap; }
 .central .ui-temp.temp-muito_quente { background: var(--t-muito-quente); } .central .ui-temp.temp-quente { background: var(--t-quente); }
 .central .ui-temp.temp-morno { background: var(--t-morno); } .central .ui-temp.temp-frio { background: var(--t-frio); } .central .ui-temp.temp-muito_frio { background: var(--t-muito-frio); }
@@ -229,14 +232,14 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .central .ui-alerta-followup svg { width: .9rem; height: .9rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .central .ui-alerta-mini { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #c0392b; color: #fff; font-size: .6875rem; font-weight: 700; }
 /* Colunas: neutras; só Ganha (verde da marca) e Perdida (cinza) mudam. Abertas ganham o azul da marca. */
-.central .kanban-column.col-aberta { background: #f5f7fa; border-color: #dde3ec; border-top: 3px solid #0092BF; }
+.central .kanban-column.col-aberta { background: #f5f7fa; border-color: #dde3ec; border-top: 3px solid var(--primary); }
 .central .kanban-column.col-ganha { background: #e8f5f2; border-color: #bfe3dc; border-top: 3px solid var(--marca-verde); }
 .central .kanban-column.col-ganha .kanban-column-head { background: #d3ece7; }
 .central .kanban-column.col-negativo { background: #f1f2f4; border-color: #dcdfe4; border-top: 3px solid #94a3b8; }
 .central .kanban-column.col-negativo .kanban-column-head { background: #e4e6ea; }
 /* Etapa nos mesmos tons do quadro (lista, gaveta, tabelas) */
 .central .ui-etapa { display: inline-flex; align-items: center; padding: .125rem .625rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; border: 1px solid transparent; }
-.central .ui-etapa.aberta { background: #e6f4fa; color: #00526d; border-color: #b6dff0; }
+.central .ui-etapa.aberta { background: var(--accent); color: var(--accent-foreground); border-color: #d3dafb; }
 .central .ui-etapa.ganha { background: var(--marca-verde); color: #fff; }
 .central .ui-etapa.perdida { background: #e4e6ea; color: #475569; }
 
