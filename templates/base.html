@@ -13,14 +13,15 @@
 </head>
 <body class="{% if user.is_authenticated %}app-shell{% endif %}">
 {% if user.is_authenticated %}
-  <div class="layout" id="app-layout">
+  <div class="layout{% if em_central %} central-theme{% endif %}" id="app-layout">
     <header class="topbar">
       <div class="topbar-left">
         <button type="button" class="topbar-toggle" id="sidebar-toggle" aria-label="Expandir ou recolher menu" title="Menu">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
         <a class="topbar-brand" href="{% url 'home' %}" title="RSC">
-          <img class="topbar-logo" src="{% static 'img/logo-rsc-white.png' %}" alt="RSC">
+          {% if em_central %}<img class="topbar-logo" src="{% static 'img/logo-rsc.png' %}" alt="RSC">
+          {% else %}<img class="topbar-logo" src="{% static 'img/logo-rsc-white.png' %}" alt="RSC">{% endif %}
         </a>
         <nav class="topbar-nav" aria-label="Atalhos">
           <a class="{% if topo_ativo == 'inicio' %}active{% endif %}" {% if topo_ativo == 'inicio' %}aria-current="page"{% endif %} href="{% url 'home' %}">Início</a>

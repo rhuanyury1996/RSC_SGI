@@ -1,0 +1,112 @@
+/* Tema visual da Central Comercial — inspirado em dashboards SaaS claros
+   (fundo cinza-lavanda, painéis brancos flutuantes, acento indigo, pilulas).
+   Tudo escopado em `.layout.central-theme` (classe aplicada só quando
+   em_central=True) para não alterar nenhuma outra tela do SGI. */
+
+.layout.central-theme {
+  --ct-bg: #eef0f6;
+  --ct-panel: #ffffff;
+  --ct-primary: #4f6ef7;
+  --ct-primary-dark: #3c57d6;
+  --ct-primary-soft: #e8ecfe;
+  --ct-text: #1b1e2b;
+  --ct-muted: #8b90a0;
+  --ct-border: #eef0f5;
+  --ct-shadow: 0 16px 40px -18px rgba(23, 24, 40, .16), 0 2px 10px rgba(23, 24, 40, .04);
+  background: var(--ct-bg);
+}
+
+/* ---- Canvas geral: painéis flutuantes com respiro ---- */
+.layout.central-theme .layout-body {
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+}
+.layout.central-theme .sidebar {
+  background: var(--ct-panel);
+  border: 1px solid var(--ct-border);
+  border-radius: 20px;
+  box-shadow: var(--ct-shadow);
+  margin: 0;
+  height: calc(100vh - 64px - 1rem);
+  padding: 1.1rem 0.9rem 1.25rem;
+}
+.layout.central-theme .content {
+  background: var(--ct-panel);
+  border: 1px solid var(--ct-border);
+  border-radius: 20px;
+  box-shadow: var(--ct-shadow);
+  overflow: hidden;
+  margin: 0;
+}
+.layout.central-theme main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.layout.central-theme .page-header {
+  padding: 1.35rem 1.5rem 0.6rem;
+}
+.layout.central-theme .breadcrumbs { color: var(--ct-muted); }
+.layout.central-theme .page-title { color: var(--ct-text); letter-spacing: -0.02em; }
+
+/* ---- Topbar: de barra escura para faixa clara ---- */
+.layout.central-theme .topbar {
+  background: var(--ct-panel);
+  color: var(--ct-text);
+  box-shadow: 0 1px 0 var(--ct-border);
+  --topbar-fg: #1b1e2b;
+  --topbar-muted: #8b90a0;
+  --topbar-hover: #4f6ef7;
+}
+.layout.central-theme .topbar-toggle { background: #f3f4f9; color: var(--ct-text); }
+.layout.central-theme .topbar-toggle:hover { background: var(--ct-primary-soft); color: var(--ct-primary); }
+.layout.central-theme .topbar-nav a:hover { background: var(--ct-primary-soft); color: var(--ct-primary); }
+.layout.central-theme .topbar-nav a.active { color: var(--ct-text); }
+.layout.central-theme .topbar-nav a.active::after { background: var(--ct-primary); }
+.layout.central-theme .topbar-divider { background: var(--ct-border); }
+.layout.central-theme .topbar-prod-chip,
+.layout.central-theme .topbar-timer {
+  background: #f3f4f9;
+  border-color: var(--ct-border);
+  color: var(--ct-text);
+}
+.layout.central-theme .topbar-prod-track { background: #e3e5ee; }
+.layout.central-theme .topbar-prod-track i { background: var(--ct-primary); }
+.layout.central-theme .topbar-timer.is-running { background: #e7f6ee; border-color: #bfe8d2; color: #15803d; }
+.layout.central-theme .topbar-icon-btn { color: var(--ct-muted); }
+.layout.central-theme .topbar-icon-btn:hover,
+.layout.central-theme .topbar-notify[open] .topbar-icon-btn { background: var(--ct-primary-soft); color: var(--ct-primary); }
+.layout.central-theme .topbar-user-name { color: var(--ct-text); }
+.layout.central-theme .topbar-cta {
+  background: var(--ct-primary);
+  color: #fff;
+  border-radius: 999px;
+}
+.layout.central-theme .topbar-cta:hover { background: var(--ct-primary-dark); }
+.layout.central-theme .topbar-gmail-chip { color: var(--ct-primary); }
+
+/* ---- Sidebar: usuário, busca e navegação ---- */
+.layout.central-theme .sidebar-user .org,
+.layout.central-theme .sidebar-user .name { color: var(--ct-text); }
+.layout.central-theme .sidebar-search {
+  background: #f3f4f9;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+.layout.central-theme .sidebar-search input::placeholder { color: var(--ct-muted); }
+.layout.central-theme .sidebar .group,
+.layout.central-theme .nav-group-summary { color: #a6abb8; }
+.layout.central-theme .nav-link { color: #565b6b; border-radius: 12px; font-weight: 600; }
+.layout.central-theme .nav-link:hover { background: var(--ct-primary-soft); color: var(--ct-primary); }
+.layout.central-theme .nav-link.active,
+.layout.central-theme .nav-funil-cliente[open] > .nav-funil-cliente-summary {
+  background: var(--ct-primary-soft);
+  color: var(--ct-primary);
+  font-weight: 700;
+}
+.layout.central-theme .nav-funil-cliente-summary:hover { background: var(--ct-primary-soft); color: var(--ct-primary); }
+.layout.central-theme .sidebar-footer { border-top-color: var(--ct-border); }
+
+@media (max-width: 900px) {
+  .layout.central-theme .layout-body { padding: 0 0.6rem 0.6rem; gap: 0.6rem; }
+}
