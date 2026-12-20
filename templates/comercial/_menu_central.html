@@ -1,3 +1,4 @@
+<div class="nav-central">
 <a class="nav-link" href="{% url 'home' %}" title="Voltar ao menu principal">
   <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
   <span class="nav-text">Menu principal do SGI</span>
@@ -15,11 +16,11 @@
       </summary>
       <div class="nav-funis">
         {% for c in central_carteiras %}<a class="nav-link nav-sub {% if central_url == 'central_carteira' and central_carteira_sel == c.pk|stringformat:'s' %}active{% endif %}" href="{% url 'central_carteira' %}?carteira={{ c.pk }}&ano={{ central_ano }}" title="{{ c.nome }}">
-          {% include "partials/icon_trofeu.html" %}<span class="nav-text">{{ c.nome }}</span></a>{% endfor %}
+          <span class="nav-inicial" style="--cor:{{ c.cor }}" aria-hidden="true">{{ c.nome|slice:":1"|upper }}</span><span class="nav-text">{{ c.nome }}</span></a>{% endfor %}
       </div>
     </details>
-    <a class="nav-link {% if central_url == 'central_propostas' %}active{% endif %}" href="{% url 'central_propostas' %}" title="Orçamentos">
-      <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 9h7M10 13h7M10 17h4"/></svg><span class="nav-text">Orçamentos</span></a>
+    <a class="nav-link {% if central_url == 'central_propostas' %}active{% endif %}" href="{% url 'central_propostas' %}" title="Propostas">
+      <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 9h7M10 13h7M10 17h4"/></svg><span class="nav-text">Propostas</span></a>
     <a class="nav-link {% if central_url == 'central_empresas' or central_url == 'central_empresa_ficha' %}active{% endif %}" href="{% url 'central_empresas' %}" title="Empresas">
       {% include "partials/icon_trofeu.html" %}<span class="nav-text">Empresas</span></a>
     <a class="nav-link {% if central_url == 'central_contatos' %}active{% endif %}" href="{% url 'central_contatos' %}" title="Contatos">
@@ -40,7 +41,7 @@
   </div>
 </details>
 <details class="nav-group" open>
-  <summary class="nav-group-summary"><span class="nav-group-label">Orçamentos de produtos</span><span class="nav-funil-caret" aria-hidden="true"></span></summary>
+  <summary class="nav-group-summary"><span class="nav-group-label">Orçamentos de produto</span><span class="nav-funil-caret" aria-hidden="true"></span></summary>
   <div class="nav-group-body">
     <a class="nav-link {% if central_url == 'orcamentos' or central_url == 'orcamento_novo' %}active{% endif %}" href="{% url 'orcamentos' %}" title="Orçamentos GEXCON">
       <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 9h7M10 13h7M10 17h4"/></svg><span class="nav-text">Orçamentos GEXCON</span></a>
@@ -48,3 +49,4 @@
       <svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7z"/><path d="M10 10l2.5 2.5L17 8M10 17h7"/></svg><span class="nav-text">Orçamentos RAVEN</span></a>
   </div>
 </details>
+</div>

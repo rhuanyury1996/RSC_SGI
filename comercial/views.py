@@ -18,7 +18,7 @@ from funcionarios.models import Funcionario
 from .migracao import GRUPO_VENDEDOR, UF_REGIAO
 from config.ptbr import plural
 from .models import (
-    DesdobramentoMeta, Meta, MetaAtividade, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
+    DesdobramentoMeta, Meta, MetaAtividade, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, PRAZO_FOLLOWUP_DIAS, Temperatura, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
@@ -82,7 +82,7 @@ def _base():
 def _com_semaforo(qs):
     params = ParametroComercial.atual()
     hoje = timezone.localdate()
-    return [{"opp": o, "semaforo": svc.semaforo(o, hoje, params)} for o in qs]
+    return [{"opp": o, "semaforo": svc.semaforo(o, hoje, params), "atraso": svc.dias_de_atraso_followup(o, hoje)} for o in qs]
 
 
 # ------------------------------------------------------------------ Meu dia e Carteira
@@ -137,7 +137,7 @@ def _contexto_dialogos(request):
         "empresas_todas": Empresa.objects.filter(ativa=True).order_by("nome"),
         "tipos_registro": [(v, l) for v, l in TipoAtividade.choices if v in ("ligacao", "email", "whatsapp", "reuniao", "visita", "tarefa")],
         "resultados_por_tipo": {t: [(r.value, r.label) for r in rs] for t, rs in RESULTADOS_POR_TIPO.items()},
-        "motivos": MotivoPerda.choices, "origens": Origem.choices,
+        "motivos": MotivoPerda.choices, "origens": Origem.choices, "temperaturas": Temperatura.choices,
         "carteiras": Carteira.objects.filter(ativa=True),
         "produtos": Produto.objects.filter(ativo=True).select_related("carteira"),
         "vendedores": Funcionario.objects.filter(vinculos_comerciais__isnull=False, ativo=True).distinct(),
@@ -197,7 +197,7 @@ def gaveta(request, pk):
         "o": o, "editavel": _editavel(request, o), "timeline": timeline,
         "a_fazer": o.atividades.filter(status=StatusAtividade.A_FAZER).order_by("data_prevista"),
         "etapas": EtapaFunil.objects.filter(carteira__isnull=True, ativa=True),
-        "semaforo": svc.semaforo(o), "propostas": o.propostas.defer("arquivo"), "orcamentos": list(o.orcamentos_gexcon.all()) + list(o.orcamentos_raven.all()),
+        "semaforo": svc.semaforo(o), "temperaturas": Temperatura.choices, "prazo_dias": PRAZO_FOLLOWUP_DIAS.get(o.temperatura, 20), "propostas": o.propostas.defer("arquivo"), "orcamentos": list(o.orcamentos_gexcon.all()) + list(o.orcamentos_raven.all()),
     })
 
 
@@ -235,6 +235,19 @@ def oportunidade_proxima_acao(request, pk):
 
 
 @acao_json
+def oportunidade_temperatura(request, pk):
+    o = get_object_or_404(_base(), pk=pk)
+    if not _editavel(request, o):
+        return _negado()
+    t = request.POST.get("temperatura", "")
+    if t not in Temperatura.values:
+        raise ValidationError({"temperatura": "Escolha uma temperatura válida."})
+    o.temperatura = t
+    o.save(update_fields=["temperatura", "atualizada_em"])
+    return JsonResponse({"ok": True})
+
+
+@acao_json
 def oportunidade_nova(request):
     p = request.POST
     empresa = get_object_or_404(Empresa, pk=p.get("empresa") or 0)
@@ -252,6 +265,7 @@ def oportunidade_nova(request):
         etapa=EtapaFunil.para_carteira(cart).order_by("ordem").first(), moeda=(produto.moeda if produto else cart.moeda_padrao),
         titulo=f"{(produto.nome if produto else cart.nome)} — {empresa.nome_curto or empresa.nome}"[:200],
         valor=_dec(p.get("valor")) or Decimal("0"), previsao_fechamento=_data(p.get("previsao_fechamento")),
+        temperatura=p.get("temperatura") if p.get("temperatura") in Temperatura.values else Temperatura.MORNO,
         origem=p.get("origem") or Origem.OUTRO, proxima_acao=p.get("proxima_acao", "").strip()[:200],
         proxima_acao_data=_data(p.get("proxima_acao_data")),
     )

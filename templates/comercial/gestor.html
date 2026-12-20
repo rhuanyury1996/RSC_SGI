@@ -19,7 +19,7 @@
 
 <section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Negócios mais críticos</h2><div class="ui-card-description">Risco = dias de próxima ação vencida + dias sem contato</div></div>
 <div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Empresa</th><th>Carteira</th><th>Etapa</th><th>Responsável</th><th>Ação vencida</th><th>Sem contato</th><th>Risco</th></tr></thead><tbody>
-{% for c in criticas %}<tr data-gaveta="{{ c.opp.pk }}" style="cursor:pointer"><td>{{ c.opp.empresa.nome }}</td><td>{{ c.opp.carteira.nome }}</td><td>{{ c.opp.etapa.nome }}</td><td>{{ c.opp.responsavel.nome_completo }}</td><td>{{ c.vencida }} d</td><td>{{ c.sem_contato }} d</td><td><b>{{ c.risco }}</b></td></tr>
+{% for c in criticas %}<tr data-gaveta="{{ c.opp.pk }}" style="cursor:pointer"><td>{{ c.opp.empresa.nome }}</td><td>{{ c.opp.carteira.nome }}</td><td><span class="ui-etapa aberta">{{ c.opp.etapa.nome }}</span></td><td>{{ c.opp.responsavel.nome_completo }}</td><td>{{ c.vencida }} d</td><td>{{ c.sem_contato }} d</td><td><b>{{ c.risco }}</b></td></tr>
 {% empty %}<tr><td colspan="7" class="muted">Nenhuma oportunidade aberta.</td></tr>{% endfor %}</tbody></table></div></div>
 <div class="ui-card-content"><a href="?{{ qs_base }}&todas={{ todas|yesno:'0,1' }}">{% if todas %}Ver só as 10 mais críticas{% else %}Ver todas{% endif %}</a></div></section>
 

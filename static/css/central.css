@@ -214,3 +214,30 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .central .kanban-column { min-width: 190px; }
 /* No quadro do SGI `--muted` é cor de texto; na Central é cinza de fundo. */
 .central .kanban-card-owner, .central .kanban-card-meta { color: var(--muted-foreground); }
+
+/* ---- Paleta da marca (#003F86 → #0092BF → #008376). Temperatura: do mais escuro (muito quente) ao mais claro (muito frio) ---- */
+.central { --t-muito-quente: #003F86; --t-quente: #005493; --t-morno: #0068A2; --t-frio: #007DB0; --t-muito-frio: #0092BF; --marca-verde: #008376; --marca-gradiente: linear-gradient(135deg, #003F86 0%, #0092BF 100%); }
+.central .ui-btn:not([data-variant]) { background: var(--marca-gradiente); color: #fff; border: 0; }
+.central .ui-btn:not([data-variant]):hover { filter: brightness(1.08); }
+.central .ui-temp { display: inline-flex; align-items: center; padding: .125rem .5rem; border-radius: 9999px; font-size: .6875rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.central .ui-temp.temp-muito_quente { background: var(--t-muito-quente); } .central .ui-temp.temp-quente { background: var(--t-quente); }
+.central .ui-temp.temp-morno { background: var(--t-morno); } .central .ui-temp.temp-frio { background: var(--t-frio); } .central .ui-temp.temp-muito_frio { background: var(--t-muito-frio); }
+.central .kanban-card.temp-muito_quente { border-left: 4px solid var(--t-muito-quente); } .central .kanban-card.temp-quente { border-left: 4px solid var(--t-quente); }
+.central .kanban-card.temp-morno { border-left: 4px solid var(--t-morno); } .central .kanban-card.temp-frio { border-left: 4px solid var(--t-frio); } .central .kanban-card.temp-muito_frio { border-left: 4px solid var(--t-muito-frio); }
+.central .kanban-card.atrasado { border-color: #c0392b; border-left-color: #c0392b; box-shadow: 0 0 0 1px #c0392b, 0 2px 8px rgba(192, 57, 43, .18); }
+.central .ui-alerta-followup { display: flex; align-items: center; gap: .375rem; padding: .25rem .5rem; border-radius: .5rem; background: #fdecea; color: #a93226; font-size: .75rem; font-weight: 600; }
+.central .ui-alerta-followup svg { width: .9rem; height: .9rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.central .ui-alerta-mini { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #c0392b; color: #fff; font-size: .6875rem; font-weight: 700; }
+/* Colunas: neutras; só Ganha (verde da marca) e Perdida (cinza) mudam. Abertas ganham o azul da marca. */
+.central .kanban-column.col-aberta { background: #f5f7fa; border-color: #dde3ec; border-top: 3px solid #0092BF; }
+.central .kanban-column.col-ganha { background: #e8f5f2; border-color: #bfe3dc; border-top: 3px solid var(--marca-verde); }
+.central .kanban-column.col-ganha .kanban-column-head { background: #d3ece7; }
+.central .kanban-column.col-negativo { background: #f1f2f4; border-color: #dcdfe4; border-top: 3px solid #94a3b8; }
+.central .kanban-column.col-negativo .kanban-column-head { background: #e4e6ea; }
+/* Etapa nos mesmos tons do quadro (lista, gaveta, tabelas) */
+.central .ui-etapa { display: inline-flex; align-items: center; padding: .125rem .625rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; border: 1px solid transparent; }
+.central .ui-etapa.aberta { background: #e6f4fa; color: #00526d; border-color: #b6dff0; }
+.central .ui-etapa.ganha { background: var(--marca-verde); color: #fff; }
+.central .ui-etapa.perdida { background: #e4e6ea; color: #475569; }
+
+.central .kanban-card-loc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }

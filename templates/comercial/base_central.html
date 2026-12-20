@@ -4,7 +4,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/central.css' %}"><meta name="csrf" content="{{ csrf_token }}">{% endblock %}
 {% block breadcrumb %}Central Comercial{% endblock %}
 {% block page_title %}{% block central_titulo %}Central Comercial{% endblock %}{% endblock %}
-{% block page_actions %}<button type="button" class="ui-btn" data-abrir-dialogo="dlg-registrar" style="background:#fff;color:#111827">+ Registrar atividade</button>{% endblock %}
+{% block page_actions %}<button type="button" class="ui-btn" data-variant="outline" data-abrir-dialogo="dlg-registrar" style="background:#fff;color:#111827">+ Registrar atividade</button>{% endblock %}
 {% block content %}
 <div class="central ui-stack">
   {% block central_conteudo %}{% endblock %}

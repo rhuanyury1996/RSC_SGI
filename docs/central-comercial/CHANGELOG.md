@@ -140,3 +140,13 @@
 - **Títulos longos:** título em até 2 linhas com reticências, próxima ação em até 2 linhas, responsável e etiquetas em 1 linha; nome completo ao passar o mouse e na gaveta. A altura do cartão fica limitada.
 - **Plural pt-BR:** novo filtro `conta` (disponível em todos os templates) e `config.ptbr.plural` para Python. 0 e 1 no singular. Aplicado nos contadores da Central, dos funis do CRM (inclusive a contagem que muda ao arrastar), Apontamentos, Organograma, Calendário e nas mensagens de lote. Fica de fora: a calculadora do Setor Técnico e o contador de seleção do Financeiro (fora do escopo).
 - **Lista:** tabela usa toda a largura; "Empresa" e "Próxima ação" quebram linha; Carteira, Previsão e Responsável somem abaixo de 1100 px.
+
+## P1 visual (branch `central-comercial/p1-visual`)
+
+- **Temperatura da oportunidade** (campo novo, migração `0009`, padrão "Morno"): muito quente (contato a cada 3 dias), quente (7), morno (20), frio (35), muito frio (60). Vendedor define na gaveta e ao criar. Cartão com faixa e etiqueta na cor da temperatura; paleta derivada do gradiente da marca (#003F86 → #0092BF); Ganha em verde da marca (#008376) e Perdida em cinza, iguais no quadro, na Lista, na ficha da empresa e no painel.
+- **Alerta de follow-up:** quando passa do prazo da faixa sem contato, o cartão ganha borda vermelha e o aviso "Follow-up atrasado há N dias" (na Lista, um "!" ao lado da temperatura).
+- **Botões:** "+ Nova oportunidade" é o único botão primário (gradiente da marca); "Registrar atividade" e "Exportar Excel" passam a secundários.
+- **Menu lateral:** item ativo com fundo azul e barra lateral; cada carteira com inicial colorida (cor da carteira). "Orçamentos" da Central virou **Propostas**; o grupo de baixo é **Orçamentos de produto** (GEXCON e RAVEN).
+- **Topo:** atalho do módulo atual marcado (Comercial fica ativo em qualquer tela da Central), divisores entre timer, produtividade, notificações, perfil e Planner.
+
+**Reversão da migração:** `migrate comercial 0008`.

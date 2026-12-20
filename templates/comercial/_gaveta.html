@@ -22,6 +22,12 @@
     <select class="ui-select" style="width:100%" data-mover data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if not editavel %}disabled{% endif %}>
       {% for e in etapas %}<option value="{{ e.pk }}" data-tipo="{{ e.tipo }}" {% if e.pk == o.etapa_id %}selected{% endif %}>{{ e.get_fase_display }} · {{ e.nome }}</option>{% endfor %}</select></div>
   {% if o.aberta %}
+  <form method="post" action="{% url 'central_oportunidade_temperatura' o.pk %}" data-ajax class="ui-row">
+    <div class="ui-field" style="flex:2"><label class="ui-label">Temperatura <span class="muted">(prazo de contato: {{ prazo_dias }} dias)</span></label>
+      <select class="ui-select" name="temperatura" {% if not editavel %}disabled{% endif %}>{% for v, l in temperaturas %}<option value="{{ v }}" {% if v == o.temperatura %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    {% if editavel %}<div class="ui-field" style="justify-content:flex-end"><button class="ui-btn" data-variant="secondary">Salvar</button></div>{% endif %}
+    <p class="ui-form-error" role="alert" hidden style="flex-basis:100%"></p>
+  </form>
   <form method="post" action="{% url 'central_oportunidade_proxima_acao' o.pk %}" data-ajax class="ui-row">
     <div class="ui-field" style="flex:2"><label class="ui-label">Próxima ação</label><input class="ui-input" name="proxima_acao" value="{{ o.proxima_acao }}" {% if not editavel %}disabled{% endif %}></div>
     <div class="ui-field"><label class="ui-label">Data</label><input class="ui-input" type="date" name="proxima_acao_data" value="{{ o.proxima_acao_data|date:'Y-m-d' }}" {% if not editavel %}disabled{% endif %}></div>

@@ -40,6 +40,7 @@
       <div class="ui-field"><label class="ui-label">Valor</label><input class="ui-input" name="valor" inputmode="decimal" placeholder="0,00"></div>
       <div class="ui-field"><label class="ui-label">Previsão de fechamento</label><input class="ui-input" type="date" name="previsao_fechamento" min="{{ hoje_iso }}"></div></div>
     <div class="ui-row">
+      <div class="ui-field"><label class="ui-label">Temperatura</label><select class="ui-select" name="temperatura">{% for v, l in temperaturas %}<option value="{{ v }}" {% if v == "morno" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
       <div class="ui-field"><label class="ui-label">Origem</label><select class="ui-select" name="origem">{% for v, l in origens %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
       {% if eh_gestor %}<div class="ui-field"><label class="ui-label">Responsável</label><select class="ui-select" name="responsavel">{% for v in vendedores %}<option value="{{ v.pk }}">{{ v.nome_completo }}</option>{% endfor %}</select></div>{% endif %}</div>
     <div class="ui-row"><div class="ui-field" style="flex:2"><label class="ui-label">Próxima ação</label><input class="ui-input" name="proxima_acao"></div>

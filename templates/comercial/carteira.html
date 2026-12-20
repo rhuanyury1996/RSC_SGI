@@ -20,7 +20,7 @@
 <p class="muted kanban-hint">Clique no cartão para abrir a oportunidade. Arraste entre as colunas ou use o seletor de etapa do cartão.</p>
 <div class="kanban-board-wrap">
 <div class="kanban-board">
-  {% for c in colunas %}<section class="kanban-column ui-kcol {% if c.etapa.tipo == 'ganha' %}col-ganha{% elif c.etapa.tipo == 'perdida' %}col-negativo{% elif c.etapa.fase == 'pre_vendas' %}col-teal{% else %}col-roxo{% endif %}" data-etapa="{{ c.etapa.pk }}" data-tipo="{{ c.etapa.tipo }}" aria-label="{{ c.etapa.nome }}">
+  {% for c in colunas %}<section class="kanban-column ui-kcol {% if c.etapa.tipo == 'ganha' %}col-ganha{% elif c.etapa.tipo == 'perdida' %}col-negativo{% else %}col-aberta{% endif %}" data-etapa="{{ c.etapa.pk }}" data-tipo="{{ c.etapa.tipo }}" aria-label="{{ c.etapa.nome }}">
     <header class="kanban-column-head">
       <div>
         <strong>{{ c.etapa.nome }}</strong>
@@ -31,9 +31,11 @@
     </header>
     <div class="kanban-drop">
     {% for item in c.itens %}{% with o=item.opp %}
-    <article class="kanban-card ui-kcard{% if not item.editavel %} leitura{% endif %}" title="{{ o.empresa.nome }}{% if o.empresa.estado %} - {{ o.empresa.cidade }} ({{ o.empresa.estado }}){% endif %} · {{ o.produto.nome|default:o.carteira.nome }}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
-      <div class="kanban-card-tags"><span class="badge-soft">{{ o.carteira.nome }}</span>{% if o.produto %}<span class="badge-soft">{{ o.produto.nome }}</span>{% endif %}{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</div>
+    <article class="kanban-card ui-kcard temp-{{ o.temperatura }}{% if item.atraso %} atrasado{% endif %}{% if not item.editavel %} leitura{% endif %}" title="{{ o.empresa.nome }}{% if o.empresa.estado %} - {{ o.empresa.cidade }} ({{ o.empresa.estado }}){% endif %} · {{ o.produto.nome|default:o.carteira.nome }}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
+      <div class="kanban-card-tags">{% if o.aberta %}<span class="ui-temp temp-{{ o.temperatura }}">{{ o.get_temperatura_display }}</span>{% endif %}</div>
+      {% if item.atraso %}<div class="ui-alerta-followup" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v5M12 17.5v.5"/></svg>Follow-up atrasado há {{ item.atraso|conta:"dia,dias" }}</div>{% endif %}
       <strong class="kanban-card-title">{{ o.empresa.nome }}{% if o.empresa.estado %} - {{ o.empresa.cidade }} ({{ o.empresa.estado }}){% endif %}</strong>
+      <div class="kanban-card-loc muted">{{ o.produto.nome|default:o.carteira.nome }}{% if o.produto %} · {{ o.carteira.nome }}{% endif %}</div>
       <div class="kanban-card-field"><span class="com-escopo-label">Valor</span><strong class="com-value">{% include "comercial/_valor.html" %}</strong></div>
       {% if o.aberta %}<div class="kanban-card-next{% if o.proxima_acao_data < hoje_data %} vencida{% endif %}"><span class="muted">Próxima ação</span> {{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}</div>
       {% elif o.perdida %}<div class="kanban-card-next"><span class="muted">Motivo</span> {{ o.get_motivo_perda_display|default:"—" }}</div>{% endif %}
@@ -46,16 +48,17 @@
 </div>
 {% else %}
 <section class="ui-card"><div class="ui-card-content flush"><div class="ui-table-container">
-  <table class="ui-table"><thead><tr><th></th><th>Empresa</th><th class="ui-hide-md">Carteira</th><th>Etapa</th><th>Valor</th><th class="ui-hide-md">Previsão</th><th>Próxima ação</th><th class="ui-hide-md">Responsável</th></tr></thead><tbody>
+  <table class="ui-table"><thead><tr><th></th><th>Empresa</th><th class="ui-hide-md">Carteira</th><th>Etapa</th><th>Temperatura</th><th>Valor</th><th class="ui-hide-md">Previsão</th><th>Próxima ação</th><th class="ui-hide-md">Responsável</th></tr></thead><tbody>
   {% for item in itens %}{% with o=item.opp %}<tr data-gaveta="{{ o.pk }}" style="cursor:pointer" tabindex="0">
     <td>{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</td>
     <td class="ui-wrap">{{ o.empresa.nome }}{% if o.revisar_migracao %} <span class="ui-badge" data-variant="outline" title="Migrada do CRM antigo: revisar">revisar</span>{% endif %}</td>
-    <td class="ui-hide-md">{{ o.carteira.nome }}</td><td><span class="ui-badge" data-variant="{% if o.ganha %}default{% elif o.perdida %}destructive{% else %}secondary{% endif %}">{{ o.etapa.nome }}</span></td>
+    <td class="ui-hide-md">{{ o.carteira.nome }}</td><td><span class="ui-etapa {% if o.ganha %}ganha{% elif o.perdida %}perdida{% else %}aberta{% endif %}">{{ o.etapa.nome }}</span></td>
+    <td>{% if o.aberta %}<span class="ui-temp temp-{{ o.temperatura }}">{{ o.get_temperatura_display }}</span>{% if item.atraso %} <span class="ui-alerta-mini" title="Follow-up atrasado há {{ item.atraso|conta:'dia,dias' }}">!</span>{% endif %}{% else %}—{% endif %}</td>
     <td>{% include "comercial/_valor.html" %}</td>
     <td class="ui-hide-md">{{ o.previsao_fechamento|date:"d/m/Y" }}</td>
     <td class="ui-wrap">{% if o.aberta %}{{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}{% else %}—{% endif %}</td>
     <td class="ui-hide-md">{{ o.responsavel.nome_completo }}</td></tr>{% endwith %}
-  {% empty %}<tr><td colspan="8" class="muted ui-wrap">Nenhuma oportunidade com esses filtros.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="9" class="muted ui-wrap">Nenhuma oportunidade com esses filtros.</td></tr>{% endfor %}
   </tbody></table>
 </div></div></section>
 {% endif %}

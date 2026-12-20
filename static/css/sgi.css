@@ -7512,3 +7512,10 @@ button.pp-habit-cell.is-on:hover {
 .fin-linha-total.is-negativo dt, .fin-linha-total.is-negativo dd { color: var(--danger); }
 .custos-projeto-head { margin-top: 0.4rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
 .custos-projeto-head .form-section-title { margin: 0; }
+
+/* ---- Topo: atalho ativo e divisores entre módulo e itens globais ---- */
+.topbar-nav a.active { background: rgba(255, 255, 255, 0.16); }
+.topbar-divider { align-self: center; width: 1px; height: 1.5rem; background: rgba(255, 255, 255, 0.28); flex: none; }
+/* ---- Menu lateral da Central: item ativo com contraste e inicial colorida por representada ---- */
+.nav-central .nav-link.active, .sidebar .nav-link.nav-sub.active { background: #dbeafe; color: #003F86; font-weight: 700; box-shadow: inset 3px 0 0 #003F86; }
+.nav-inicial { flex: none; width: 1.25rem; height: 1.25rem; border-radius: 0.35rem; display: inline-grid; place-items: center; background: var(--cor, #0092BF); color: #fff; font-size: 0.7rem; font-weight: 800; line-height: 1; }

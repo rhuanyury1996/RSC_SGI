@@ -105,3 +105,13 @@ def topbar(request):
         "topbar_produtividade": produtividade,
         "topbar_timer": timer,
     }
+
+
+def nav_topo(request):
+    """Qual atalho do topo está ativo (inclui as telas internas de cada módulo)."""
+    p = getattr(request, "path", "/")
+    for chave, prefixos in (("atividades", ("/atividades",)), ("informativos", ("/informativos",)),
+                            ("comercial", ("/comercial", "/orcamentos", "/crm"))):
+        if p.startswith(prefixos):
+            return {"topo_ativo": chave}
+    return {"topo_ativo": "inicio" if p == "/" else ""}

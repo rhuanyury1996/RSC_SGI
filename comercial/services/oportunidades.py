@@ -11,6 +11,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from ..models import (
+    PRAZO_FOLLOWUP_DIAS,
     TIPOS_CONTATO,
     AtividadeComercial,
     Moeda,
@@ -78,6 +79,15 @@ def resumo_pipeline(qs, hoje: date | None = None, taxa: Decimal | None = None) -
     agg["aberto"] = Decimal(agg["aberto"]).quantize(Decimal("0.01"))
     agg["ponderado"] = Decimal(agg["ponderado"]).quantize(Decimal("0.01"))
     return agg
+
+
+def dias_de_atraso_followup(opp: Oportunidade, hoje: date | None = None) -> int:
+    """Dias além do prazo de contato da temperatura (0 se em dia ou se a oportunidade está fechada)."""
+    if not opp.aberta:
+        return 0
+    hoje = hoje or timezone.localdate()
+    base = timezone.localtime(opp.ultimo_contato or opp.criada_em).date()
+    return max((hoje - base).days - PRAZO_FOLLOWUP_DIAS.get(opp.temperatura, 20), 0)
 
 
 def semaforo(opp: Oportunidade, hoje: date | None = None, params: ParametroComercial | None = None) -> str:

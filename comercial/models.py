@@ -52,6 +52,19 @@ class TipoEtapa(models.TextChoices):
     PERDIDA = "perdida", "Perdida"
 
 
+class Temperatura(models.TextChoices):
+    """Cadência de follow-up do processo comercial da RSC: define de quantos em quantos dias o lead precisa de contato."""
+    MUITO_QUENTE = "muito_quente", "Muito quente"
+    QUENTE = "quente", "Quente"
+    MORNO = "morno", "Morno"
+    FRIO = "frio", "Frio"
+    MUITO_FRIO = "muito_frio", "Muito frio"
+
+
+# dias máximos sem contato em cada faixa (muito quente 2–3 dias, quente 5–7, morno 15–20, frio 35, muito frio 60)
+PRAZO_FOLLOWUP_DIAS = {"muito_quente": 3, "quente": 7, "morno": 20, "frio": 35, "muito_frio": 60}
+
+
 class Origem(models.TextChoices):
     LIGACAO = "ligacao", "Ligação"
     EMAIL = "email", "E-mail"
@@ -417,6 +430,7 @@ class Oportunidade(models.Model):
     perdida_em = models.DateTimeField("Perdida em", null=True, blank=True)
     etapa_desde = models.DateTimeField("Nesta etapa desde", default=timezone.now)
     ultimo_contato = models.DateTimeField("Último contato", null=True, blank=True, db_index=True)
+    temperatura = models.CharField("Temperatura", max_length=12, choices=Temperatura.choices, default=Temperatura.MORNO)
 
     criada_por = models.ForeignKey(
         Funcionario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
