@@ -132,12 +132,6 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .ui-tl-item.sistema { border-left-color: #d4d4d4; color: #525252; }
 
 /* Kanban */
-.central .ui-kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: .75rem; overflow-x: auto; padding-bottom: .5rem; align-items: start; }
-.central .ui-kcol { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px); background: var(--muted); min-height: 8rem; }
-.central .ui-kcol header { display: flex; justify-content: space-between; }
-.central .ui-kcol[data-tipo="ganha"] { background: #ecfdf3; } .central .ui-kcol[data-tipo="perdida"] { background: #fef2f2; }
-.central .ui-kcol.sobre { outline: 2px dashed var(--ring); }
-.central .ui-kcard { display: grid; gap: .375rem; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / .05); cursor: pointer; }
 .central .ui-kcard:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
 .central .ui-kcard.leitura { opacity: .75; }
 .central .ui-kcard.arrastando { opacity: .4; }
@@ -195,3 +189,10 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .central .ui-details > summary { padding: 1rem 1.5rem; cursor: pointer; font-size: .875rem; font-weight: 500; color: var(--muted-foreground); list-style: revert; }
 .central .ui-details > summary:hover { color: var(--foreground); }
 .central .ui-table-form td { vertical-align: middle; }
+
+.central .ui-kcol.sobre { outline: 2px dashed var(--ring); outline-offset: -2px; }
+/* Metas: frase de apoio abaixo da barra e cartões de meta anual */
+.central .ui-meter-hint { margin-top: .5rem; font-size: .8125rem; color: var(--muted-foreground); }
+.central .ui-meter-hint.verde { color: #15803d; } .central .ui-meter-hint.amarelo { color: #b45309; } .central .ui-meter-hint.vermelho { color: #b91c1c; }
+.central .ui-grid-wide { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.central .ui-meta-card { box-shadow: none; }

@@ -146,6 +146,7 @@
         </div>
 
         <div class="nav-scroll">
+          {% if em_central %}{% include "comercial/_menu_central.html" %}{% else %}
           <details class="nav-group" open>
             <summary class="nav-group-summary">
               <span class="nav-group-label">Essenciais</span>
@@ -201,7 +202,7 @@
             </div>
           </details>{% endif %}
 
-          {% if pode_ver.comercial or pode_ver.orcamentos %}<details class="nav-group" open>
+          {% if pode_ver.comercial or pode_ver.orcamentos %}{% if not central_acesso %}<details class="nav-group" open>
             <summary class="nav-group-summary">
               <span class="nav-group-label">Área Comercial</span>
               <span class="nav-funil-caret" aria-hidden="true"></span>
@@ -267,7 +268,7 @@
               </a>
               {% endif %}{% endif %}
             </div>
-          </details>{% endif %}
+          </details>{% endif %}{% endif %}
 
           {% if pode_ver.tecnico %}<details class="nav-group" open>
             <summary class="nav-group-summary">
@@ -306,6 +307,7 @@
               </a>{% endif %}
             </div>
           </details>{% endif %}
+          {% endif %}
         </div>
 
         <div class="sidebar-footer">

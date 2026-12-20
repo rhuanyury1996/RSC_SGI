@@ -8,24 +8,27 @@
 <section class="ui-stack"><h2 class="ui-card-title">Semana</h2>{% include "comercial/_placar.html" with cartoes=semana %}
 <h2 class="ui-card-title">Mês</h2>{% include "comercial/_placar.html" with cartoes=mes %}</section>
 {% else %}
-<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Equipe × metas</h2><div class="ui-card-description">Clique no nome para ver como a pessoa vê</div></div>
-<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Vendedor</th>{% for c in grade.0.semana %}<th>{{ c.nome }}</th>{% endfor %}{% for c in grade.0.mes %}<th>{{ c.nome }}</th>{% endfor %}</tr></thead><tbody>
-{% for g in grade %}<tr><td><a href="?vendedor={{ g.vendedor.pk }}&ano={{ ano }}">{{ g.vendedor.nome_completo }}</a></td>
-{% for c in g.semana %}<td><span class="ui-dot {{ c.cor }}"></span> {% if c.realizado is None %}—{% elif c.fmt == "pct" %}{{ c.realizado|floatformat:0 }}%{% else %}{{ c.realizado }}{% endif %} / {{ c.alvo }}</td>{% endfor %}
-{% for c in g.mes %}<td><span class="ui-dot {{ c.cor }}"></span> {% if c.realizado is None %}—{% elif c.fmt == "pct" %}{{ c.realizado|floatformat:0 }}%{% else %}{{ c.realizado }}{% endif %} / {{ c.alvo }}</td>{% endfor %}</tr>
-{% empty %}<tr><td class="muted">Nenhum vendedor no grupo comercial.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="ui-stack">
+{% for g in grade %}<div class="ui-card"><div class="ui-card-header ui-header-row"><div><h2 class="ui-card-title">{{ g.vendedor.nome_completo }}</h2><div class="ui-card-description">Semana e mês em andamento</div></div>
+  <a class="ui-btn" data-variant="outline" href="?vendedor={{ g.vendedor.pk }}&ano={{ ano }}">Ver como o vendedor vê</a></div>
+  <div class="ui-card-content ui-stack"><div class="ui-group-title">Semana</div>{% include "comercial/_placar.html" with cartoes=g.semana %}
+  <div class="ui-group-title">Mês</div>{% include "comercial/_placar.html" with cartoes=g.mes %}</div></div>
+{% empty %}<p class="muted">Nenhum vendedor no grupo comercial.</p>{% endfor %}
+</section>
 {% endif %}
 
 <section class="ui-card"><div class="ui-card-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
   <div><h2 class="ui-card-title">Metas anuais {{ ano }} · valor de venda (valor final)</h2>
   {% if anual %}<div class="ui-card-description">Total {% if ver_como or not eh_gestor %}da sua parte{% else %}da equipe{% endif %}: {{ anual.total_meta|brl }} (€ a {{ anual.taxa|floatformat:2 }}) · realizado {{ anual.total_real|brl }}{% if anual.pct is not None %} ({{ anual.pct|floatformat:1 }}%){% endif %}</div>{% endif %}</div>
   <form method="get">{% if ver_como %}<input type="hidden" name="vendedor" value="{{ ver_como.pk }}">{% endif %}<select class="ui-select" name="ano" data-auto aria-label="Ano">{% for a in anos %}<option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></form></div>
-<div class="ui-card-content flush">{% if anual %}<div class="ui-table-container"><table class="ui-table"><thead><tr><th></th><th>Meta</th><th>Valor</th><th>Realizado</th><th>%</th><th>Quantidade</th><th>Em R$</th></tr></thead><tbody>
-{% for l in anual.linhas %}<tr><td><span class="ui-dot {{ l.cor }}"></span></td>
-<td>{{ l.meta.rotulo }}{% if l.parte != 100 %} <span class="muted">({{ l.parte|floatformat:0 }}%)</span>{% endif %}{% if l.atingida %} <span class="ui-badge">atingida</span>{% endif %}</td>
-<td>{{ l.meta_valor|em_moeda:l.meta.moeda }}</td><td>{{ l.real_valor|em_moeda:l.meta.moeda }}</td><td>{% if l.pct is not None %}{{ l.pct|floatformat:0 }}%{% endif %}</td>
-<td>{% if l.meta_qtd is not None %}{{ l.real_qtd }} / {{ l.meta_qtd|floatformat:"-1" }} <span class="muted">{{ l.meta.quantidade_rotulo }}</span>{% else %}—{% endif %}</td>
-<td>{{ l.meta_brl|brl }}{% if l.meta.moeda == "EUR" %}<div class="muted">{{ l.meta_valor|eur }}</div>{% endif %}</td></tr>{% endfor %}
-</tbody></table></div>{% else %}<p class="muted" style="padding:0 1.5rem">Nenhuma meta cadastrada.</p>{% endif %}</div></section>
+<div class="ui-card-content">{% if anual %}<div class="ui-grid ui-grid-wide">
+{% for l in anual.linhas %}<div class="ui-card ui-meta-card"><div class="ui-card-header">
+  <div class="ui-card-description"><span class="ui-dot {{ l.cor }}"></span> {{ l.meta.rotulo }}{% if l.parte != 100 %} <span class="muted">({{ l.parte|floatformat:0 }}%)</span>{% endif %}{% if l.atingida %} <span class="ui-badge">atingida</span>{% endif %}</div>
+  <div class="ui-stat">{{ l.real_valor|em_moeda:l.meta.moeda }}</div>
+  <div class="muted">de {{ l.meta_valor|em_moeda:l.meta.moeda }}{% if l.pct is not None %} · {{ l.pct|floatformat:0 }}%{% endif %}</div>
+  <div class="ui-bar {{ l.cor }}"><i style="width:{% if l.pct is not None %}{{ l.pct|floatformat:0 }}{% else %}0{% endif %}%"></i><b style="left:{{ anual.esperado|floatformat:0 }}%" title="Ritmo esperado"></b></div>
+  <div class="ui-meter-hint {{ l.cor }}">{% if l.meta_qtd is not None %}{{ l.real_qtd }} de {{ l.meta_qtd|floatformat:"-1" }} {{ l.meta.quantidade_rotulo }}{% else %}Meta só em valor{% endif %}{% if l.meta.moeda == "EUR" %} · equivale a {{ l.meta_brl|brl }}{% endif %}</div>
+</div></div>{% endfor %}
+</div>{% else %}<p class="muted">Nenhuma meta cadastrada.</p>{% endif %}</div></section>
 {% if eh_gestor and not ver_como %}<p><a class="ui-btn" data-variant="outline" href="{% url 'central_gestao_metas' %}?ano={{ ano }}">Gestão de metas</a></p>{% endif %}
 {% endblock %}

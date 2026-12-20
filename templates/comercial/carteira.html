@@ -1,6 +1,6 @@
 {% extends "comercial/base_central.html" %}
 {% load comercial_fmt %}
-{% block central_titulo %}Carteira{% endblock %}
+{% block central_titulo %}{% if carteira_sel %}{{ carteira_sel.nome }} · {% endif %}Carteira{% endblock %}
 {% block central_conteudo %}
 <form method="get" class="ui-card" id="form-filtros"><div class="ui-card-content ui-toolbar">
   <div class="ui-field"><label class="ui-label" for="f-q">Buscar</label><input id="f-q" class="ui-input" type="search" name="q" value="{{ f.q }}" placeholder="Empresa" style="width:11rem"></div>
@@ -17,22 +17,32 @@
 {% include "comercial/_resumo.html" %}
 
 {% if f.vis == "quadro" %}
-<div class="ui-kanban">
-  {% for c in colunas %}<section class="ui-kcol" data-etapa="{{ c.etapa.pk }}" data-tipo="{{ c.etapa.tipo }}" aria-label="{{ c.etapa.nome }}">
-    <header><strong>{{ c.etapa.nome }}</strong><span class="muted">{{ c.itens|length }}</span></header>
-    <div class="muted" style="font-size:.75rem">{{ c.etapa.get_fase_display }} · {{ c.etapa.probabilidade|pct }}</div>
-    <div class="ui-stat" style="font-size:1rem">{{ c.soma|brl }}</div>
+<p class="muted kanban-hint">Clique no cartão para abrir a oportunidade. Arraste entre as colunas ou use o seletor de etapa do cartão.</p>
+<div class="kanban-board-wrap">
+<div class="kanban-board">
+  {% for c in colunas %}<section class="kanban-column ui-kcol {% if c.etapa.tipo == 'ganha' %}col-ganha{% elif c.etapa.tipo == 'perdida' %}col-negativo{% elif c.etapa.fase == 'pre_vendas' %}col-teal{% else %}col-roxo{% endif %}" data-etapa="{{ c.etapa.pk }}" data-tipo="{{ c.etapa.tipo }}" aria-label="{{ c.etapa.nome }}">
+    <header class="kanban-column-head">
+      <div>
+        <strong>{{ c.etapa.nome }}</strong>
+        <div class="kanban-col-stats"><span class="kanban-stat">{{ c.itens|length }} cards</span>{% if c.itens %}<span class="kanban-stat kanban-valor">{{ c.soma|brl }}</span>{% endif %}</div>
+        <p class="kanban-col-desc">{{ c.etapa.get_fase_display }} · {{ c.etapa.probabilidade|pct }}</p>
+      </div>
+      <span class="kanban-step">{{ forloop.counter }}</span>
+    </header>
+    <div class="kanban-drop">
     {% for item in c.itens %}{% with o=item.opp %}
-    <article class="ui-kcard{% if not item.editavel %} leitura{% endif %}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="ui-badge" data-variant="outline"><span class="ui-dot" style="background:{{ o.carteira.cor }}"></span>{{ o.carteira.nome }}</span>{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</div>
-      <strong>{{ o.empresa.nome }}</strong>
-      <div class="muted">{{ o.produto.nome|default:"—" }}{% if o.empresa.estado %} · {{ o.empresa.cidade }}-{{ o.empresa.estado }}{% endif %}</div>
-      <div class="ui-stat" style="font-size:1rem">{% include "comercial/_valor.html" %}</div>
-      {% if o.aberta %}<div class="muted {% if o.proxima_acao_data < hoje_data %}vencida{% endif %}">{{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}</div>{% elif o.perdida %}<div class="muted">Motivo: {{ o.get_motivo_perda_display|default:"—" }}</div>{% else %}<div class="muted">Valor final fechado</div>{% endif %}
-      <div class="muted" style="font-size:.75rem">{{ o.responsavel.nome }} · {{ o.probabilidade_efetiva|pct }}</div>
+    <article class="kanban-card ui-kcard{% if not item.editavel %} leitura{% endif %}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
+      <div class="kanban-card-tags"><span class="badge-soft">{{ o.carteira.nome }}</span>{% if o.produto %}<span class="badge-soft">{{ o.produto.nome }}</span>{% endif %}{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</div>
+      <strong class="kanban-card-title">{{ o.empresa.nome }}{% if o.empresa.estado %} - {{ o.empresa.cidade }} ({{ o.empresa.estado }}){% endif %}</strong>
+      <div class="kanban-card-field"><span class="com-escopo-label">Valor</span><strong class="com-value">{% include "comercial/_valor.html" %}</strong></div>
+      {% if o.aberta %}<div class="kanban-card-next{% if o.proxima_acao_data < hoje_data %} vencida{% endif %}"><span class="muted">Próxima ação</span> {{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}</div>
+      {% elif o.perdida %}<div class="kanban-card-next"><span class="muted">Motivo</span> {{ o.get_motivo_perda_display|default:"—" }}</div>{% endif %}
+      <div class="kanban-card-owner">{{ o.responsavel.nome_completo }} · {{ o.probabilidade_efetiva|pct }}</div>
       {% if item.editavel %}<select class="ui-select" style="width:100%" data-mover data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" aria-label="Mudar etapa de {{ o.empresa.nome }}">{% for e in etapas %}<option value="{{ e.pk }}" data-tipo="{{ e.tipo }}" {% if e.pk == o.etapa_id %}selected{% endif %}>{{ e.nome }}</option>{% endfor %}</select>{% endif %}
-    </article>{% endwith %}{% empty %}<p class="muted" style="font-size:.8rem">Sem oportunidades.</p>{% endfor %}
+    </article>{% endwith %}{% empty %}<p class="muted kanban-empty">Sem oportunidades.</p>{% endfor %}
+    </div>
   </section>{% endfor %}
+</div>
 </div>
 {% else %}
 <section class="ui-card"><div class="ui-card-content flush"><div class="ui-table-container">
