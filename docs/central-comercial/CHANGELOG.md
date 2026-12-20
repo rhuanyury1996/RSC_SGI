@@ -104,3 +104,18 @@
 - Só leitura e agregações; sem migração. Testes com dados fixos e contas feitas à mão.
 
 **Fica de fora:** CAC por canal e investimentos mapeados (não há horas nem gastos por canal no sistema), desempenho por evento (Fase 6). A meta mensal é a anual ÷ 12 (DUVIDAS).
+
+## Ajustes pós-Fase 5 — menu e metas por mês (branch `central-comercial/metas-vigencia`)
+
+**Novo**
+- Menu lateral: item **Central Comercial** na seção Operação, só para os grupos comerciais.
+- **Metas de atividade com vigência por mês** (`MetaAtividade`): ao salvar, a meta vale do mês escolhido em diante; meses anteriores continuam com a meta da época. Placar semanal e mensal e o painel do gestor usam a meta em vigor no período.
+- **Gestão de metas** refeita em painéis (por semana, por mês, parâmetros gerais, probabilidade por etapa e metas anuais), cada meta numa linha com explicação e unidade, e histórico de vigências.
+
+**Migração:** `0008_metas_por_vigencia` copia as metas atuais dos parâmetros para uma vigência inicial (01/2020) e remove esses campos de `ParametroComercial`. **Reversão:** `migrate comercial 0007` devolve a vigência mais recente para os parâmetros.
+
+**Teste manual rápido**
+1. Entre como rfloriano e abra Gestão de metas: aparece "Em vigor: a meta de 01/2020".
+2. Escolha um mês futuro (ex.: 04/2027), mude Ligações para 60 e salve: o histórico de vigências mostra 01/2020 = 40 e 04/2027 = 60.
+3. Volte para 03/2027: o formulário mostra 40.
+4. Entre como vendedor: o item Central Comercial aparece em Operação; um usuário fora dos grupos não vê o item.

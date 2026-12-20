@@ -1,0 +1,4 @@
+<div class="ui-setting">
+  <label for="{{ campo }}"><span class="ui-setting-title">{{ rotulo }}</span>{% if dica %}<span class="ui-setting-hint">{{ dica }}</span>{% endif %}</label>
+  <div class="ui-addon"><input class="ui-input" id="{{ campo }}" name="{{ campo }}" inputmode="{{ modo|default:'numeric' }}" value="{{ valor|floatformat:'-2' }}" required><span>{{ unidade }}</span></div>
+</div>

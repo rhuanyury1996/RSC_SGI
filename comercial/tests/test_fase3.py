@@ -96,17 +96,13 @@ class TelasMetasTests(Base):
         self.client.force_login(self.gestor_u)
         m = Meta.objects.get(ano=2027, rotulo="BlendDyn")
         url = reverse("central_gestao_metas")
-        ctx = self.client.get(url).context
-        base = {"ano": 2027, "taxa_euro": "6,32", **{c: str(val) for c, _, val in ctx["campos"]}}
-        for e in ctx["etapas"]:
-            base[f"prob_{e.pk}"] = str(int(e.probabilidade * 100))
+        base = {"acao": "anuais", "ano": 2027, "mes": "2027-01"}
         for meta in Meta.objects.filter(ano=2027):
             base[f"valor_{meta.pk}"] = str(meta.valor)
             base[f"parte_{meta.pk}_{self.vend.pk}"] = "100"
             base[f"parte_{meta.pk}_{self.outro.pk}"] = "0"
         ruim = {**base, f"parte_{m.pk}_{self.vend.pk}": "70", f"parte_{m.pk}_{self.outro.pk}": "20"}
-        r = self.client.post(url, ruim)
-        self.assertEqual(r.status_code, 200)  # não redireciona: recusou
+        self.assertEqual(self.client.post(url, ruim).status_code, 200)  # não redireciona: recusou
         self.assertFalse(DesdobramentoMeta.objects.filter(meta=m, vendedor=self.vend, percentual=70).exists())
         ok = {**base, f"valor_{m.pk}": "130.000,00", f"parte_{m.pk}_{self.vend.pk}": "70", f"parte_{m.pk}_{self.outro.pk}": "30"}
         self.assertEqual(self.client.post(url, ok).status_code, 302)
@@ -114,3 +110,19 @@ class TelasMetasTests(Base):
         self.assertEqual(m.valor, Decimal("130000.00"))
         self.assertEqual(m.history.first().valor, Decimal("130000.00"))  # o histórico guarda a mudança
         self.assertEqual(DesdobramentoMeta.objects.get(meta=m, vendedor=self.outro).percentual, 30)
+
+    def test_meta_de_atividade_vale_a_partir_do_mes_e_nao_mexe_nos_anteriores(self):
+        from comercial.models import MetaAtividade
+        self.client.force_login(self.gestor_u)
+        campos = {"ligacoes": 40, "materiais_pct": 85, "reunioes": 4, "followups": 10, "propostas_semana": 2,
+                  "propostas_mes": 8, "noshow_max_pct": 20, "solicitacao_min_pct": 35}
+        url = reverse("central_gestao_metas")
+        self.client.post(url, {"acao": "atividade", "mes": "2027-01", **campos})
+        self.client.post(url, {"acao": "atividade", "mes": "2027-04", **{**campos, "ligacoes": 60}})
+        self.assertEqual(MetaAtividade.em(date(2027, 3, 31)).ligacoes, 40)  # antes de abril: a meta antiga
+        self.assertEqual(MetaAtividade.em(date(2027, 4, 1)).ligacoes, 60)
+        self.assertEqual(MetaAtividade.em(date(2027, 12, 31)).ligacoes, 60)
+        self.assertEqual(MetaAtividade.em(date(2026, 6, 1)).ligacoes, 40)  # sem linha antes: vale o padrão
+        ruim = self.client.post(url, {"acao": "atividade", "mes": "2027-05", **{**campos, "noshow_max_pct": 150}})
+        self.assertEqual(ruim.status_code, 200)  # recusou: percentual acima de 100
+        self.assertFalse(MetaAtividade.objects.filter(vigencia=date(2027, 5, 1)).exists())

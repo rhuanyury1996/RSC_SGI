@@ -258,16 +258,6 @@ class ParametroComercial(models.Model):
 
     taxa_euro = models.DecimalField("Taxa do euro (R$/€)", max_digits=8, decimal_places=4, default=Decimal("6.32"))
     # metas semanais padrão por vendedor
-    meta_semana_ligacoes = models.PositiveSmallIntegerField("Ligações por semana", default=40)
-    meta_semana_materiais_pct = models.PositiveSmallIntegerField("Materiais enviados (% das ligações)", default=85)
-    meta_semana_reunioes = models.PositiveSmallIntegerField("Reuniões agendadas por semana", default=4)
-    meta_semana_followups = models.PositiveSmallIntegerField("Follow-ups por semana", default=10)
-    meta_semana_propostas = models.PositiveSmallIntegerField("Propostas por semana", default=2)
-    # metas mensais padrão por vendedor
-    meta_mes_propostas = models.PositiveSmallIntegerField("Propostas por mês", default=8)
-    meta_mes_noshow_max_pct = models.PositiveSmallIntegerField("No-show máximo (%)", default=20)
-    meta_mes_solicitacao_min_pct = models.PositiveSmallIntegerField("Solicitação de proposta mínima (%)", default=35)
-    # semáforos e alertas
     semaforo_verde_ate_dias = models.PositiveSmallIntegerField("Verde até (dias sem contato)", default=7)
     semaforo_amarelo_ate_dias = models.PositiveSmallIntegerField(
         "Amarelo até (dias sem contato); acima disso, vermelho", default=14
@@ -295,6 +285,37 @@ class ParametroComercial(models.Model):
     def atual(cls) -> "ParametroComercial":
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+class MetaAtividade(models.Model):
+    """Metas de semana e mês por vendedor, com vigência: cada linha vale do mês indicado até a próxima.
+
+    Mudar a meta cria ou altera a linha do mês escolhido; os meses anteriores continuam como eram.
+    """
+
+    vigencia = models.DateField("Vale a partir de", unique=True, help_text="Sempre o dia 1 do mês.")
+    ligacoes = models.PositiveSmallIntegerField("Ligações por semana", default=40)
+    materiais_pct = models.PositiveSmallIntegerField("Materiais enviados (% das ligações)", default=85)
+    reunioes = models.PositiveSmallIntegerField("Reuniões agendadas por semana", default=4)
+    followups = models.PositiveSmallIntegerField("Follow-ups por semana", default=10)
+    propostas_semana = models.PositiveSmallIntegerField("Propostas por semana", default=2)
+    propostas_mes = models.PositiveSmallIntegerField("Propostas por mês", default=8)
+    noshow_max_pct = models.PositiveSmallIntegerField("No-show máximo (%)", default=20)
+    solicitacao_min_pct = models.PositiveSmallIntegerField("Solicitação de proposta mínima (%)", default=35)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-vigencia"]
+        verbose_name = "meta de atividade"
+        verbose_name_plural = "metas de atividade"
+
+    def __str__(self):
+        return f"Metas de atividade desde {self.vigencia:%m/%Y}"
+
+    @classmethod
+    def em(cls, dia: date) -> "MetaAtividade":
+        """Metas em vigor no dia. Sem nenhuma cadastrada, vale o padrão (não gravado)."""
+        return cls.objects.filter(vigencia__lte=dia).order_by("-vigencia").first() or cls(vigencia=dia.replace(day=1))
 
 
 class EtapaFunil(models.Model):

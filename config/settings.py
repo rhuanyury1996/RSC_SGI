@@ -100,6 +100,7 @@ TEMPLATES = [
                 "crm.context_processors.funis_nav",
                 "crm.context_processors.gmail_vinculo",
                 "config.context_processors.topbar",
+                "comercial.context_processors.central",
             ],
         },
     },
