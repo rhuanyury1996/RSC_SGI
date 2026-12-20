@@ -11,7 +11,7 @@
 </div></form>
 
 <div class="ui-grid">
-  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Pipeline em aberto</div><div class="ui-stat">{{ ind.aberto|brl }}</div><div class="ui-card-description">{{ ind.qtd }} oportunidades · ponderado {{ ind.ponderado|brl }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Pipeline em aberto</div><div class="ui-stat">{{ ind.aberto|brl }}</div><div class="ui-card-description">{{ ind.qtd|conta:"oportunidade,oportunidades" }} · ponderado {{ ind.ponderado|brl }}</div></div></div>
   <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Previsão do mês (ponderada)</div><div class="ui-stat">{{ ind.previsao_mes|brl }}</div><div class="ui-card-description">meta mensal {{ ind.meta_mes|brl }}</div></div></div>
   <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Vendas no ano</div><div class="ui-stat"><span class="ui-dot {{ ind.cor_ano }}"></span> {{ ind.vendido_ano|brl }}</div><div class="ui-card-description">meta {{ ind.meta_ano|brl }}{% if ind.pct_ano is not None %} · {{ ind.pct_ano|floatformat:1 }}%{% endif %}</div></div></div>
   <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Cobertura do pipeline</div><div class="ui-stat">{% if ind.cobertura is None %}—{% else %}{{ ind.cobertura|floatformat:1 }}×{% endif %}</div><div class="ui-card-description">{% if ind.cobertura_alerta %}<b style="color:#c0392b">Abaixo de 3×: pipeline curto para a meta</b>{% else %}ponderado ÷ meta restante{% endif %}</div></div></div>

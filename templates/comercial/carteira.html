@@ -24,14 +24,14 @@
     <header class="kanban-column-head">
       <div>
         <strong>{{ c.etapa.nome }}</strong>
-        <div class="kanban-col-stats"><span class="kanban-stat">{{ c.itens|length }} cards</span>{% if c.itens %}<span class="kanban-stat kanban-valor">{{ c.soma|brl }}</span>{% endif %}</div>
+        <div class="kanban-col-stats"><span class="kanban-stat">{{ c.itens|length|conta:"card,cards" }}</span>{% if c.itens %}<span class="kanban-stat kanban-valor">{{ c.soma|brl }}</span>{% endif %}</div>
         <p class="kanban-col-desc">{{ c.etapa.get_fase_display }} · {{ c.etapa.probabilidade|pct }}</p>
       </div>
       <span class="kanban-step">{{ forloop.counter }}</span>
     </header>
     <div class="kanban-drop">
     {% for item in c.itens %}{% with o=item.opp %}
-    <article class="kanban-card ui-kcard{% if not item.editavel %} leitura{% endif %}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
+    <article class="kanban-card ui-kcard{% if not item.editavel %} leitura{% endif %}" title="{{ o.empresa.nome }}{% if o.empresa.estado %} - {{ o.empresa.cidade }} ({{ o.empresa.estado }}){% endif %} · {{ o.produto.nome|default:o.carteira.nome }}" data-gaveta="{{ o.pk }}" data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if item.editavel %}draggable="true"{% endif %} tabindex="0">
       <div class="kanban-card-tags"><span class="badge-soft">{{ o.carteira.nome }}</span>{% if o.produto %}<span class="badge-soft">{{ o.produto.nome }}</span>{% endif %}{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</div>
       <strong class="kanban-card-title">{{ o.empresa.nome }}{% if o.empresa.estado %} - {{ o.empresa.cidade }} ({{ o.empresa.estado }}){% endif %}</strong>
       <div class="kanban-card-field"><span class="com-escopo-label">Valor</span><strong class="com-value">{% include "comercial/_valor.html" %}</strong></div>
@@ -46,16 +46,16 @@
 </div>
 {% else %}
 <section class="ui-card"><div class="ui-card-content flush"><div class="ui-table-container">
-  <table class="ui-table"><thead><tr><th></th><th>Empresa</th><th>Carteira</th><th>Etapa</th><th>Valor</th><th>Previsão</th><th>Próxima ação</th><th>Responsável</th></tr></thead><tbody>
+  <table class="ui-table"><thead><tr><th></th><th>Empresa</th><th class="ui-hide-md">Carteira</th><th>Etapa</th><th>Valor</th><th class="ui-hide-md">Previsão</th><th>Próxima ação</th><th class="ui-hide-md">Responsável</th></tr></thead><tbody>
   {% for item in itens %}{% with o=item.opp %}<tr data-gaveta="{{ o.pk }}" style="cursor:pointer" tabindex="0">
     <td>{% if o.aberta %}<span class="ui-dot {{ item.semaforo }}" title="{{ item.semaforo }}"></span>{% endif %}</td>
-    <td>{{ o.empresa.nome }}{% if o.revisar_migracao %} <span class="ui-badge" data-variant="outline" title="Migrada do CRM antigo: revisar">revisar</span>{% endif %}</td>
-    <td>{{ o.carteira.nome }}</td><td><span class="ui-badge" data-variant="{% if o.ganha %}default{% elif o.perdida %}destructive{% else %}secondary{% endif %}">{{ o.etapa.nome }}</span></td>
+    <td class="ui-wrap">{{ o.empresa.nome }}{% if o.revisar_migracao %} <span class="ui-badge" data-variant="outline" title="Migrada do CRM antigo: revisar">revisar</span>{% endif %}</td>
+    <td class="ui-hide-md">{{ o.carteira.nome }}</td><td><span class="ui-badge" data-variant="{% if o.ganha %}default{% elif o.perdida %}destructive{% else %}secondary{% endif %}">{{ o.etapa.nome }}</span></td>
     <td>{% include "comercial/_valor.html" %}</td>
-    <td>{{ o.previsao_fechamento|date:"d/m/Y" }}</td>
-    <td>{% if o.aberta %}{{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}{% else %}—{% endif %}</td>
-    <td>{{ o.responsavel.nome_completo }}</td></tr>{% endwith %}
-  {% empty %}<tr><td colspan="8" class="muted">Nenhuma oportunidade com esses filtros.</td></tr>{% endfor %}
+    <td class="ui-hide-md">{{ o.previsao_fechamento|date:"d/m/Y" }}</td>
+    <td class="ui-wrap">{% if o.aberta %}{{ o.proxima_acao }} · {{ o.proxima_acao_data|date:"d/m" }}{% else %}—{% endif %}</td>
+    <td class="ui-hide-md">{{ o.responsavel.nome_completo }}</td></tr>{% endwith %}
+  {% empty %}<tr><td colspan="8" class="muted ui-wrap">Nenhuma oportunidade com esses filtros.</td></tr>{% endfor %}
   </tbody></table>
 </div></div></section>
 {% endif %}

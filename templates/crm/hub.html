@@ -19,7 +19,7 @@
       </div>
       <div class="big">
         R$ {{ pipeline_valor|floatformat:2 }}
-        <small>{{ total_oportunidades }} oportunidade(s) em andamento</small>
+        <small>{{ total_oportunidades|conta:"oportunidade,oportunidades" }} em andamento</small>
       </div>
     </div>
     <div class="apont-summary-side">
@@ -56,7 +56,7 @@
       <summary class="apont-lista-summary">
         <div class="panel-head">
           <h2>Carteira</h2>
-          <span class="muted">{{ total_funis }} ativo(s)</span>
+          <span class="muted">{{ total_funis|conta:"ativo,ativos" }}</span>
         </div>
         <span class="apont-lista-toggle" aria-hidden="true"></span>
       </summary>

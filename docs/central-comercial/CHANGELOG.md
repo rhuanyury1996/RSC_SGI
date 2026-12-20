@@ -133,3 +133,10 @@
 2. Clique nele: o menu lateral troca; Carteira > DPR Engenharia abre o quadro daquela carteira.
 3. Abra Listas e Orçamentos GEXCON: o menu da Central continua.
 4. Abra Metas: cartões por vendedor e por meta anual.
+
+## Correções de tela P0 (branch `central-comercial/p0-ajustes-de-tela`)
+
+- **Cartão da coluna Ganha quebrado:** o cartão não encolhia dentro da coluna (a grade interna crescia com o conteúdo) e a linha do responsável saía quase invisível, porque na Central `--muted` é cinza de fundo e o quadro do SGI a usa como cor de texto. Cartão agora sempre dentro da coluna, com a mesma estrutura em todas as etapas.
+- **Títulos longos:** título em até 2 linhas com reticências, próxima ação em até 2 linhas, responsável e etiquetas em 1 linha; nome completo ao passar o mouse e na gaveta. A altura do cartão fica limitada.
+- **Plural pt-BR:** novo filtro `conta` (disponível em todos os templates) e `config.ptbr.plural` para Python. 0 e 1 no singular. Aplicado nos contadores da Central, dos funis do CRM (inclusive a contagem que muda ao arrastar), Apontamentos, Organograma, Calendário e nas mensagens de lote. Fica de fora: a calculadora do Setor Técnico e o contador de seleção do Financeiro (fora do escopo).
+- **Lista:** tabela usa toda a largura; "Empresa" e "Próxima ação" quebram linha; Carteira, Previsão e Responsável somem abaixo de 1100 px.

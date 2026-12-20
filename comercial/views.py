@@ -16,6 +16,7 @@ from crm.models import Contato, Empresa, PapelCompra, StatusConta
 from funcionarios.models import Funcionario
 
 from .migracao import GRUPO_VENDEDOR, UF_REGIAO
+from config.ptbr import plural
 from .models import (
     DesdobramentoMeta, Meta, MetaAtividade, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
@@ -338,7 +339,7 @@ def empresas_lote(request):
         messages.error(request, "Escolha uma ação válida.")
         return redirect("central_empresas")
     pulou = len(alvos) - len(ok)
-    messages.success(request, f"{len(ok)} empresa(s) atualizada(s)." + (f" {pulou} ignorada(s): não são suas." if pulou else ""))
+    messages.success(request, f"{plural(len(ok), 'empresa atualizada', 'empresas atualizadas')}." + (f" {plural(pulou, 'ignorada', 'ignoradas')}: não são suas." if pulou else ""))
     return redirect(request.META.get("HTTP_REFERER") or "central_empresas")
 
 
@@ -383,7 +384,7 @@ def contatos_lote(request):
     ok = [c.pk for c in alvos if _empresa_editavel(request, c.empresa)]
     Contato.objects.filter(pk__in=ok).update(papel_compra=papel)
     pulou = len(alvos) - len(ok)
-    messages.success(request, f"{len(ok)} contato(s) atualizado(s)." + (f" {pulou} ignorado(s): a conta não é sua." if pulou else ""))
+    messages.success(request, f"{plural(len(ok), 'contato atualizado', 'contatos atualizados')}." + (f" {plural(pulou, 'ignorado', 'ignorados')}: a conta não é sua." if pulou else ""))
     return redirect(request.META.get("HTTP_REFERER") or "central_contatos")
 
 

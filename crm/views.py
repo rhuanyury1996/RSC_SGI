@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
+from config.ptbr import plural
 from funcionarios.models import Funcionario
 from funcionarios.utils import obter_funcionario
 
@@ -203,7 +204,7 @@ def gmail_callback(request):
         if sync.get("criados"):
             messages.info(
                 request,
-                f"{sync['criados']} card(s) de prospecção criado(s) agora.",
+                f"{plural(sync['criados'], 'card de prospecção criado', 'cards de prospecção criados')} agora.",
             )
     except Exception:
         messages.error(request, "Não foi possível concluir a conexão do Gmail.")
@@ -332,7 +333,7 @@ def importar_base(request):
     if len(resultado.avisos) > 8:
         messages.warning(
             request,
-            f"… e mais {len(resultado.avisos) - 8} contato(s) sem empresa.",
+            f"… e mais {plural(len(resultado.avisos) - 8, 'contato', 'contatos')} sem empresa.",
         )
     return redirect(next_url)
 

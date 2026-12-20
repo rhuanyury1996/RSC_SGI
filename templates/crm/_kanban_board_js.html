@@ -102,6 +102,8 @@
       const cards = col.querySelectorAll('.kanban-card');
       const el = col.querySelector('.kanban-count');
       if (el) el.textContent = cards.length;
+      const un = col.querySelector('.kanban-unit');
+      if (un) un.textContent = cards.length < 2 ? 'card' : 'cards';
       const valorEl = col.querySelector('.kanban-valor-total');
       if (valorEl) {
         let total = 0;

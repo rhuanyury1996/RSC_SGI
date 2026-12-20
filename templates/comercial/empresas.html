@@ -11,7 +11,7 @@
 </div></form>
 <form method="post" action="{% url 'central_empresas_lote' %}">{% csrf_token %}
 <section class="ui-card">
-  <div class="ui-card-header"><div class="ui-card-description">{{ total }} empresa(s){% if total > 300 %} · mostrando as 300 primeiras{% endif %}</div></div>
+  <div class="ui-card-header"><div class="ui-card-description">{{ total|conta:"empresa,empresas" }}{% if total > 300 %} · mostrando as 300 primeiras{% endif %}</div></div>
   <div class="ui-card-content ui-toolbar" style="padding-bottom:.5rem">
     <span class="muted">Ação nas marcadas:</span>
     {% if eh_gestor %}<select class="ui-select" name="valor_dono"><option value="">(sem dono)</option>{% for v in vendedores %}<option value="{{ v.pk }}">{{ v.nome_completo }}</option>{% endfor %}</select><button class="ui-btn" data-variant="outline" data-size="sm" name="acao" value="dono">Atribuir dono</button>{% endif %}

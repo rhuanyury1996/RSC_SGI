@@ -6,6 +6,8 @@ shortcut: CAC por canal e investimentos mapeados ficam fora: não há horas nem 
 from __future__ import annotations
 
 from datetime import date, timedelta
+
+from config.ptbr import plural
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
@@ -92,9 +94,9 @@ def por_que_regiao(uf: str, vendedor, ini: date, fim: date, taxa: Decimal) -> di
     origens = {dict(Origem.choices)[r["origem"]]: r["n"] for r in abertas.values("origem").annotate(n=Count("id"))}
     trabalhadas = list(atv.values("empresa__nome").annotate(n=Count("id")).order_by("-n")[:5])
     total_atv, total_opp = atv.count(), abertas.count()
-    frase = (f"{UF_REGIAO.get(uf, '')} · {uf}: {total_atv} atividades e {total_opp} oportunidades abertas"
+    frase = (f"{UF_REGIAO.get(uf, '')} · {uf}: {plural(total_atv, 'atividade', 'atividades')} e {plural(total_opp, 'oportunidade aberta', 'oportunidades abertas')}"
              + (f", sobretudo em {segmentos[0]['empresa__nicho__nome']}" if segmentos and segmentos[0]["empresa__nicho__nome"] else "")
-             + (f"; {status.get('cliente_ativo', 0)} clientes ativos e {status.get('prospect', 0)} prospects cadastrados." if status else "."))
+             + (f"; {plural(status.get('cliente_ativo', 0), 'cliente ativo', 'clientes ativos')} e {plural(status.get('prospect', 0), 'prospect cadastrado', 'prospects cadastrados')}." if status else "."))
     return {"uf": uf, "segmentos": segmentos, "status": status, "por_produto": por_produto, "origens": origens,
             "trabalhadas": trabalhadas, "frase": frase}
 

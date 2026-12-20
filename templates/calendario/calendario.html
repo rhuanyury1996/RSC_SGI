@@ -368,8 +368,8 @@
     const cap = dias * MAX_H;
     const minDias = Math.ceil(h / MAX_H);
     dica.textContent = dias >= minDias
-      ? `Período: ${dias} dia(s) · capacidade ${cap}h · ${h}h serão repartidas (até ${MAX_H}h/dia).`
-      : `Período insuficiente: ${h}h exigem pelo menos ${minDias} dia(s) (máx. ${MAX_H}h/dia).`;
+      ? `Período: ${dias} ${dias < 2 ? 'dia' : 'dias'} · capacidade ${cap}h · ${h}h serão repartidas (até ${MAX_H}h/dia).`
+      : `Período insuficiente: ${h}h exigem pelo menos ${minDias} ${minDias < 2 ? 'dia' : 'dias'} (máx. ${MAX_H}h/dia).`;
   }
 
   function modoNovo() {

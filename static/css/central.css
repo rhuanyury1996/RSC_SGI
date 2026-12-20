@@ -196,3 +196,21 @@ dialog.ui-dialog .ui-btn[data-variant="destructive"] { background: #dc2626; colo
 .central .ui-meter-hint.verde { color: #15803d; } .central .ui-meter-hint.amarelo { color: #b45309; } .central .ui-meter-hint.vermelho { color: #b91c1c; }
 .central .ui-grid-wide { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .central .ui-meta-card { box-shadow: none; }
+
+/* Quadro: cartão sempre dentro da coluna e com altura limitada (título em até 2 linhas) */
+.central .kanban-drop { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.central .kanban-card { min-width: 0; overflow: hidden; }
+.central .kanban-card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.central .kanban-card-next { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.central .kanban-card-owner { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.central .kanban-card-tags { flex-wrap: nowrap; overflow: hidden; }
+.central .kanban-card-tags .badge-soft { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.central .kanban-card-field { min-width: 0; }
+.central .kanban-card-field .com-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+/* Lista: usa toda a largura; texto longo quebra e colunas secundárias somem em telas estreitas */
+.central .ui-table td.ui-wrap { white-space: normal; min-width: 12rem; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .central .ui-hide-md { display: none; } }
+.central .kanban-card { grid-template-columns: minmax(0, 1fr); }
+.central .kanban-column { min-width: 190px; }
+/* No quadro do SGI `--muted` é cor de texto; na Central é cinza de fundo. */
+.central .kanban-card-owner, .central .kanban-card-meta { color: var(--muted-foreground); }

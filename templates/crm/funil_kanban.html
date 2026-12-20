@@ -4,7 +4,7 @@
 {% block breadcrumb %}Área Comercial <span>/</span> <a href="{% url 'crm_funis' %}">Carteira</a>{% if funil.cliente_rsc %} <span>/</span> {{ funil.cliente_rsc.nome }}{% endif %} <span>/</span> {{ funil.get_tipo_display }}{% endblock %}
 {% block page_title %}{% if funil.cliente_rsc %}{{ funil.cliente_rsc.nome }}{% else %}{{ funil.nome }}{% endif %} · {{ funil.get_tipo_display }}{% endblock %}
 {% block page_actions %}
-  <span class="status-pill">{{ total_cards }} card(s)</span>
+  <span class="status-pill">{{ total_cards|conta:"card,cards" }}</span>
   <span class="status-pill">Pipeline {{ pipeline|moeda }}</span>
   <a class="btn secondary" href="{% url 'crm_funis' %}">Todos os funis</a>
 {% endblock %}
@@ -29,7 +29,7 @@
     <div class="fin-resumo-item">
       <span class="fin-resumo-label">Soma dos cards</span>
       <strong class="fin-resumo-valor">{% moeda_html resumo_financeiro.valor %}</strong>
-      <span class="fin-resumo-sub">{{ total_cards }} card(s) em pós-vendas</span>
+      <span class="fin-resumo-sub">{{ total_cards|conta:"card,cards" }} em pós-vendas</span>
     </div>
     <div class="fin-resumo-item">
       <span class="fin-resumo-label">Custo total</span>
@@ -105,7 +105,7 @@
         <div>
           <strong>{{ etapa.nome }}</strong>
           <div class="kanban-col-stats">
-            <span class="kanban-stat"><span class="kanban-count">{{ etapa.cards_count|default:0 }}</span> cards</span>
+            <span class="kanban-stat"><span class="kanban-count">{{ etapa.cards_count|default:0 }}</span> <span class="kanban-unit">{% if etapa.cards_count > 1 %}cards{% else %}card{% endif %}</span></span>
             {% if is_pos_vendas %}
             <span class="kanban-stat kanban-valor"><span class="kanban-valor-total">{{ etapa.valor_acumulado|default:0|moeda }}</span></span>
             {% endif %}

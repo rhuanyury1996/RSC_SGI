@@ -10,7 +10,7 @@
     <span class="org-legend-item org-setor-financeiro"><i></i> Financeiro</span>
     <span class="org-legend-item org-setor-desenvolvimento"><i></i> Desenvolvimento</span>
   </div>
-  <p class="muted org-intro">{{ total }} colaborador(es) ativo(s), com base em “a quem responde”. O setor define a área e, depois, o acesso às páginas.</p>
+  <p class="muted org-intro">{{ total|conta:"colaborador ativo,colaboradores ativos" }}, com base em “a quem responde”. O setor define a área e, depois, o acesso às páginas.</p>
   {% if raizes %}
   <div class="org-chart">
     <ul>

@@ -7,7 +7,7 @@
   <button class="ui-btn" data-variant="secondary">Filtrar</button></div></form>
 <form method="post" action="{% url 'central_contatos_lote' %}">{% csrf_token %}
 <section class="ui-card">
-  <div class="ui-card-header"><div class="ui-card-description">{{ total }} contato(s){% if total > 300 %} · mostrando os 300 primeiros{% endif %}</div></div>
+  <div class="ui-card-header"><div class="ui-card-description">{{ total|conta:"contato,contatos" }}{% if total > 300 %} · mostrando os 300 primeiros{% endif %}</div></div>
   <div class="ui-card-content ui-toolbar" style="padding-bottom:.5rem"><span class="muted">Definir papel nas marcadas:</span>
     <select class="ui-select" name="papel"><option value="">(sem papel)</option>{% for v, l in papeis %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><button class="ui-btn" data-variant="outline" data-size="sm">Aplicar</button></div>
   <div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th><input type="checkbox" data-marcar-todos aria-label="Marcar todos"></th><th>Nome</th><th>Empresa</th><th>Cargo</th><th>Papel</th><th>E-mail</th></tr></thead><tbody>
