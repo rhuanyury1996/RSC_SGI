@@ -13,6 +13,7 @@ from ..models import (
     ContadorProposta, EtapaFunil, Proposta, StatusProposta, TipoEtapa, TipoProposta,
 )
 from . import oportunidades as svc
+from .cambio import taxa_para
 
 TRANSICOES = {
     StatusProposta.ELABORACAO: {"emitida", "cancelada"},
@@ -78,6 +79,7 @@ def abrir(opp, *, tipo: str, servico: str = "", autor=None, hoje: date | None = 
     proposta = Proposta.objects.create(
         oportunidade=opp, codigo=codigo, tipo_proposta=tipo, ano=hoje.year, sequencial_ano=contador.ultimo,
         servico=servico, titulo=_titulo(codigo, opp, servico), emitida_por=autor,
+        moeda=opp.moeda, taxa_cambio=None if opp.moeda == "BRL" else taxa_para(opp.moeda, hoje, opp.carteira),
     )
     _avancar_para(opp, "Proposta solicitada", autor)
     return proposta

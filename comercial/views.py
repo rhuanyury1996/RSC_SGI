@@ -18,7 +18,7 @@ from funcionarios.models import Funcionario
 from .migracao import GRUPO_VENDEDOR, UF_REGIAO
 from config.ptbr import plural
 from .models import (
-    DesdobramentoMeta, Meta, MetaAtividade, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, PRAZO_FOLLOWUP_DIAS, Temperatura, ParametroComercial,
+    DesdobramentoMeta, Meta, MetaAtividade, Moeda, TaxaCambio, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, PRAZO_FOLLOWUP_DIAS, Temperatura, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
@@ -475,9 +475,13 @@ def _salvar_metas(request, params, etapas, vendedores, ano, mes):
             erros.append("A probabilidade de cada etapa fica entre 0% e 100%.")
         if not erros:
             with transaction.atomic():
+                taxa_mudou = params.taxa_euro != novos["taxa_euro"]
                 for c, v in novos.items():
                     setattr(params, c, v)
                 params.save()
+                if taxa_mudou:  # cada mudança de taxa fica na tabela de cotações, com quem alterou
+                    TaxaCambio.objects.update_or_create(moeda=Moeda.EUR, vigencia=timezone.localdate(), defaults={
+                        "taxa": novos["taxa_euro"], "origem": "Gestão de metas", "criada_por": request.funcionario})
                 for e in etapas:
                     EtapaFunil.objects.filter(pk=e.pk).update(probabilidade=probs[e.pk])
     elif acao == "anuais":

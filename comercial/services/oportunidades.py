@@ -10,6 +10,7 @@ from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, Q,
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from .cambio import taxa_para
 from ..models import (
     PRAZO_FOLLOWUP_DIAS,
     TIPOS_CONTATO,
@@ -183,7 +184,7 @@ def mover_etapa(
         opp.perdida_em = None
         opp.motivo_perda = ""
         if opp.valor_final is not None:
-            taxa = taxa_euro()
+            taxa = taxa_para(opp.moeda, None, opp.carteira)  # fixa da representada → cotação → taxa geral
             opp.taxa_euro_no_fechamento = taxa if opp.moeda == Moeda.EUR else None
             opp.valor_brl_no_fechamento = (
                 (opp.valor_final * taxa).quantize(Decimal("0.01")) if opp.moeda == Moeda.EUR else opp.valor_final

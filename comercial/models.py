@@ -218,6 +218,11 @@ class Carteira(models.Model):
     def __str__(self) -> str:
         return self.nome
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # toda carteira tem a sua representada (contrato, câmbio, comissão e meta anual)
+        Representada.objects.get_or_create(carteira=self, defaults={"moeda_venda": self.moeda_padrao})
+
 
 class Produto(models.Model):
     carteira = models.ForeignKey(Carteira, on_delete=models.PROTECT, related_name="produtos")
@@ -249,6 +254,7 @@ class VinculoVendedor(models.Model):
     carteira = models.ForeignKey(Carteira, on_delete=models.CASCADE, null=True, blank=True, related_name="vinculos")
     produto = models.ForeignKey(Produto, on_delete=models.CASCADE, null=True, blank=True, related_name="vinculos")
     regioes = models.JSONField("UFs atendidas", default=list, blank=True, help_text="Lista de UFs; vazio = todas.")
+    territorio = models.ForeignKey("Territorio", on_delete=models.SET_NULL, null=True, blank=True, related_name="vinculos")
     inicio = models.DateField("Início", default=date.today)
     fim = models.DateField("Fim", null=True, blank=True)
     history = HistoricalRecords()
@@ -264,6 +270,110 @@ class VinculoVendedor(models.Model):
 
     def vigente_em(self, dia: date) -> bool:
         return self.inicio <= dia and (self.fim is None or self.fim >= dia)
+
+
+class Territorio(models.Model):
+    """Região de atuação (por UFs e/ou critério livre, como raio de atendimento)."""
+
+    nome = models.CharField("Nome", max_length=80, unique=True)
+    ufs = models.JSONField("UFs", default=list, blank=True)
+    criterio = models.CharField("Critério", max_length=200, blank=True, help_text="Ex.: raio de 150 km de Curitiba.")
+    meta_anual_valor = models.DecimalField("Meta anual do território (R$)", max_digits=14, decimal_places=2, null=True, blank=True)
+    ativo = models.BooleanField("Ativo", default=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Território"
+        verbose_name_plural = "Territórios"
+        ordering = ["nome"]
+
+    def __str__(self) -> str:
+        return self.nome
+
+
+class RegraCambio(models.TextChoices):
+    FIXA = "fixa", "Taxa fixa configurável"
+    MERCADO = "mercado", "Cotação de mercado (tabela de taxas)"
+
+
+class Representada(models.Model):
+    """A empresa que a RSC representa: contrato, moeda e câmbio, comissão, território e meta anual."""
+
+    carteira = models.OneToOneField(Carteira, on_delete=models.CASCADE, related_name="representada")
+    segmento = models.CharField("Segmento", max_length=120, blank=True)
+    moeda_venda = models.CharField("Moeda de venda", max_length=3, choices=Moeda.choices, default=Moeda.BRL)
+    regra_cambio = models.CharField("Regra de câmbio", max_length=8, choices=RegraCambio.choices, default=RegraCambio.FIXA)
+    taxa_fixa = models.DecimalField(
+        "Taxa fixa (R$ por unidade da moeda)", max_digits=8, decimal_places=4, null=True, blank=True,
+        help_text="Com regra fixa e taxa preenchida, vale para toda proposta desta representada. Vazio: vale a taxa geral do sistema.",
+    )
+    comissao_percentual = models.DecimalField("Comissão padrão (%)", max_digits=5, decimal_places=2, default=Decimal("0"))
+    contrato_inicio = models.DateField("Contrato: início", null=True, blank=True)
+    contrato_fim = models.DateField("Contrato: fim", null=True, blank=True)
+    alerta_renovacao_dias = models.PositiveSmallIntegerField("Avisar renovação com (dias)", default=60)
+    exclusividade = models.CharField("Território e exclusividade", max_length=300, blank=True, help_text="Região ou critério, ex.: raio de atendimento.")
+    territorios = models.ManyToManyField(Territorio, blank=True, related_name="representadas")
+    meta_anual_valor = models.DecimalField("Meta anual (R$)", max_digits=14, decimal_places=2, null=True, blank=True)
+    meta_anual_unidades = models.PositiveIntegerField("Meta anual (unidades)", null=True, blank=True)
+    ativa = models.BooleanField("Ativa", default=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Representada"
+        verbose_name_plural = "Representadas"
+        ordering = ["carteira__ordem", "carteira__nome"]
+
+    def __str__(self) -> str:
+        return self.carteira.nome
+
+    @property
+    def nome(self) -> str:
+        return self.carteira.nome
+
+    def dias_para_fim_do_contrato(self, hoje: date | None = None) -> int | None:
+        return None if not self.contrato_fim else (self.contrato_fim - (hoje or date.today())).days
+
+    def renovacao_proxima(self, hoje: date | None = None) -> bool:
+        d = self.dias_para_fim_do_contrato(hoje)
+        return d is not None and d <= self.alerta_renovacao_dias
+
+
+class FaixaComissao(models.Model):
+    """Degrau de comissão: vale para vendas a partir do valor indicado (em R$), geral ou de um produto."""
+
+    representada = models.ForeignKey(Representada, on_delete=models.CASCADE, related_name="faixas_comissao")
+    produto = models.ForeignKey(Produto, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    a_partir_de_brl = models.DecimalField("Venda a partir de (R$)", max_digits=14, decimal_places=2, default=Decimal("0"))
+    percentual = models.DecimalField("Comissão (%)", max_digits=5, decimal_places=2)
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Faixa de comissão"
+        verbose_name_plural = "Faixas de comissão"
+        ordering = ["representada", "produto_id", "a_partir_de_brl"]
+
+    def __str__(self) -> str:
+        return f"{self.representada}: {self.percentual}% a partir de R$ {self.a_partir_de_brl}"
+
+
+class TaxaCambio(models.Model):
+    """Cotação em vigor desde a data. A taxa usada em cada venda e proposta fica gravada nelas."""
+
+    moeda = models.CharField("Moeda", max_length=3, choices=Moeda.choices)
+    taxa = models.DecimalField("Taxa (R$)", max_digits=8, decimal_places=4)
+    vigencia = models.DateField("Vale desde", default=date.today)
+    origem = models.CharField("Origem", max_length=120, blank=True)
+    criada_por = models.ForeignKey(Funcionario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Taxa de câmbio"
+        verbose_name_plural = "Taxas de câmbio"
+        ordering = ["-vigencia", "moeda"]
+        constraints = [models.UniqueConstraint(fields=["moeda", "vigencia"], name="uniq_taxa_moeda_vigencia")]
+
+    def __str__(self) -> str:
+        return f"{self.moeda} {self.taxa} desde {self.vigencia:%d/%m/%Y}"
 
 
 class ParametroComercial(models.Model):
@@ -713,6 +823,8 @@ class Proposta(models.Model):
     titulo = models.CharField("Título", max_length=300, editable=False)
     revisao = models.PositiveSmallIntegerField("Revisão", default=0)
     status = models.CharField("Status", max_length=12, choices=StatusProposta.choices, default=StatusProposta.ELABORACAO)
+    moeda = models.CharField("Moeda", max_length=3, choices=Moeda.choices, default=Moeda.BRL)
+    taxa_cambio = models.DecimalField("Taxa de câmbio usada (R$)", max_digits=8, decimal_places=4, null=True, blank=True, editable=False)
     nome_arquivo = models.CharField("Arquivo", max_length=200, blank=True)
     arquivo = models.BinaryField("Arquivo anexado", null=True, blank=True)
     emitida_por = models.ForeignKey(Funcionario, on_delete=models.SET_NULL, null=True, related_name="+")

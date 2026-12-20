@@ -150,3 +150,13 @@
 - **Topo:** atalho do módulo atual marcado (Comercial fica ativo em qualquer tela da Central), divisores entre timer, produtividade, notificações, perfil e Planner.
 
 **Reversão da migração:** `migrate comercial 0008`.
+
+## P1 dados — Representada (branch `central-comercial/p1-representada`)
+
+**Novo**
+- **Representada** (uma por carteira, criada automaticamente): segmento, moeda de venda, regra de câmbio (taxa fixa ou cotação de mercado), comissão padrão, contrato (início, fim e aviso de renovação), território/exclusividade, meta anual (valor e unidades). O catálogo é o dos produtos da carteira.
+- **Faixas de comissão** por valor de venda e, se quiser, por produto. **Territórios** (UFs e critério) e **vínculo vendedor × representada × território** (encerrar o vínculo preserva o histórico).
+- **Câmbio auditável:** tabela de cotações com histórico; ordem de uso: taxa fixa da representada → cotação mais recente → taxa geral dos parâmetros. A taxa usada fica gravada em cada venda ganha (`taxa_euro_no_fechamento`) e em cada proposta (`Proposta.taxa_cambio` e `moeda`). Mudar a taxa do euro na Gestão de metas também registra uma cotação.
+- Tela **Representadas** (só gestor) no menu da Central; tudo também no admin, com histórico.
+
+**Migrações:** `0010` (estrutura) e `0011` (cria uma representada para cada carteira e preenche a moeda das propostas já emitidas). Nenhuma carteira, oportunidade ou histórico é alterado ou apagado. **Reversão:** `migrate comercial 0009` (testada no banco local). Não foi rodado em produção.

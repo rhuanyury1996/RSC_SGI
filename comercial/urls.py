@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_gestao
 
 urlpatterns = [
     path("", views.meu_dia, name="central_meu_dia"),
@@ -24,6 +24,7 @@ urlpatterns = [
     path("propostas/<int:pk>/arquivo/", views.proposta_download, name="central_proposta_download"),
     path("gestor/", views.gestor, name="central_gestor"),
     path("metas/", views.metas, name="central_metas"),
+    path("representadas/", views_gestao.representadas, name="central_representadas"),
     path("metas/gestao/", views.gestao_metas, name="central_gestao_metas"),
     path("contatos/lote/", views.contatos_lote, name="central_contatos_lote"),
 ]

@@ -34,7 +34,9 @@
   <div class="nav-group-body">
     <a class="nav-link {% if central_url == 'central_metas' %}active{% endif %}" href="{% url 'central_metas' %}" title="Metas">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span class="nav-text">Metas</span></a>
-    {% if central_gestor %}<a class="nav-link {% if central_url == 'central_gestor' %}active{% endif %}" href="{% url 'central_gestor' %}" title="Painel do gestor">
+    {% if central_gestor %}<a class="nav-link {% if central_url == 'central_representadas' %}active{% endif %}" href="{% url 'central_representadas' %}" title="Representadas">
+      <svg viewBox="0 0 24 24"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg><span class="nav-text">Representadas</span></a>
+    <a class="nav-link {% if central_url == 'central_gestor' %}active{% endif %}" href="{% url 'central_gestor' %}" title="Painel do gestor">
       <svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"/></svg><span class="nav-text">Painel do gestor</span></a>
     <a class="nav-link {% if central_url == 'central_gestao_metas' %}active{% endif %}" href="{% url 'central_gestao_metas' %}" title="Gestão de metas">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 12h2M18 12h2M12 4v2M12 18v2M6.5 6.5l1.5 1.5M16 16l1.5 1.5M17.5 6.5 16 8M8 16l-1.5 1.5"/></svg><span class="nav-text">Gestão de metas</span></a>{% endif %}

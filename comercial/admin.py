@@ -3,8 +3,21 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from . import models
 
-for modelo in (models.Carteira, models.Produto, models.VinculoVendedor, models.ParametroComercial, models.EtapaFunil):
+for modelo in (models.Carteira, models.Produto, models.VinculoVendedor, models.ParametroComercial, models.EtapaFunil,
+               models.Territorio, models.TaxaCambio):
     admin.site.register(modelo, SimpleHistoryAdmin)
+
+
+class FaixaComissaoInline(admin.TabularInline):
+    model = models.FaixaComissao
+    extra = 0
+
+
+@admin.register(models.Representada)
+class RepresentadaAdmin(SimpleHistoryAdmin):
+    list_display = ("carteira", "moeda_venda", "regra_cambio", "comissao_percentual", "contrato_fim", "ativa")
+    filter_horizontal = ("territorios",)
+    inlines = [FaixaComissaoInline]
 
 
 @admin.register(models.Oportunidade)

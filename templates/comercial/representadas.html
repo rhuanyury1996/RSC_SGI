@@ -1,0 +1,78 @@
+{% extends "comercial/base_central.html" %}
+{% load comercial_fmt %}
+{% block central_titulo %}Representadas{% endblock %}
+{% block central_conteudo %}
+<p class="muted">Só o gestor. Cada representada tem contrato, moeda e câmbio, comissão, vendedores e meta anual. Toda alteração fica no histórico (admin).</p>
+{% if messages %}{% for m in messages %}<p class="ui-alert">{{ m }}</p>{% endfor %}{% endif %}
+
+{% for l in linhas %}{% with r=l.rep %}
+<section class="ui-card">
+  <div class="ui-card-header ui-header-row">
+    <div style="display:flex;gap:.75rem;align-items:center">
+      <span class="nav-inicial" style="--cor:{{ r.carteira.cor }};width:2rem;height:2rem;font-size:1rem" aria-hidden="true">{{ r.nome|slice:":1" }}</span>
+      <div><h2 class="ui-card-title">{{ r.nome }}</h2>
+        <div class="ui-card-description">{{ r.segmento|default:"Segmento não informado" }} · vende em {{ r.get_moeda_venda_display }}</div></div>
+    </div>
+    <div>{% if l.renovar %}<span class="ui-badge" data-variant="destructive">Contrato {% if l.dias_contrato < 0 %}vencido há {{ l.dias_contrato|cut:"-" }} dias{% else %}vence em {{ l.dias_contrato|conta:"dia,dias" }}{% endif %}</span>
+      {% elif r.contrato_fim %}<span class="ui-badge" data-variant="secondary">Contrato até {{ r.contrato_fim|date:"d/m/Y" }}</span>
+      {% else %}<span class="ui-badge" data-variant="outline">Contrato sem data de fim</span>{% endif %}</div>
+  </div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="salvar"><input type="hidden" name="representada" value="{{ r.pk }}">
+    <div class="ui-card-content ui-split">
+      <div class="ui-panel"><div class="ui-group-title">Venda e câmbio</div>
+        <div class="ui-setting"><label for="seg{{ r.pk }}"><span class="ui-setting-title">Segmento</span></label><input class="ui-input" id="seg{{ r.pk }}" name="segmento" value="{{ r.segmento }}" style="width:14rem"></div>
+        <div class="ui-setting"><label for="mv{{ r.pk }}"><span class="ui-setting-title">Moeda de venda</span></label><select class="ui-select" id="mv{{ r.pk }}" name="moeda_venda" style="width:9rem">{% for v, t in moedas_venda %}<option value="{{ v }}" {% if v == r.moeda_venda %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="ui-setting"><label for="rc{{ r.pk }}"><span class="ui-setting-title">Regra de câmbio</span><span class="ui-setting-hint">Fixa usa a taxa abaixo; mercado usa a cotação mais recente</span></label><select class="ui-select" id="rc{{ r.pk }}" name="regra_cambio" style="width:14rem">{% for v, t in regras %}<option value="{{ v }}" {% if v == r.regra_cambio %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="ui-setting"><label for="tf{{ r.pk }}"><span class="ui-setting-title">Taxa fixa</span><span class="ui-setting-hint">Vazio: vale a taxa geral</span></label><div class="ui-addon"><span class="pre">R$</span><input class="ui-input" id="tf{{ r.pk }}" name="taxa_fixa" inputmode="decimal" value="{{ r.taxa_fixa|default_if_none:''|floatformat:'-4' }}"></div></div>
+        <div class="ui-setting"><label for="cp{{ r.pk }}"><span class="ui-setting-title">Comissão padrão</span><span class="ui-setting-hint">Faixas abaixo têm prioridade</span></label><div class="ui-addon"><input class="ui-input" id="cp{{ r.pk }}" name="comissao_percentual" inputmode="decimal" value="{{ r.comissao_percentual|floatformat:'-2' }}"><span>%</span></div></div>
+      </div>
+      <div class="ui-panel"><div class="ui-group-title">Contrato, território e meta</div>
+        <div class="ui-setting"><label for="ci{{ r.pk }}"><span class="ui-setting-title">Início do contrato</span></label><input class="ui-input" type="date" id="ci{{ r.pk }}" name="contrato_inicio" value="{{ r.contrato_inicio|date:'Y-m-d' }}" style="width:10rem"></div>
+        <div class="ui-setting"><label for="cf{{ r.pk }}"><span class="ui-setting-title">Fim do contrato</span></label><input class="ui-input" type="date" id="cf{{ r.pk }}" name="contrato_fim" value="{{ r.contrato_fim|date:'Y-m-d' }}" style="width:10rem"></div>
+        <div class="ui-setting"><label for="ar{{ r.pk }}"><span class="ui-setting-title">Avisar renovação com</span></label><div class="ui-addon"><input class="ui-input" id="ar{{ r.pk }}" name="alerta_renovacao_dias" inputmode="numeric" value="{{ r.alerta_renovacao_dias }}"><span>dias</span></div></div>
+        <div class="ui-setting"><label for="ex{{ r.pk }}"><span class="ui-setting-title">Território e exclusividade</span></label><input class="ui-input" id="ex{{ r.pk }}" name="exclusividade" value="{{ r.exclusividade }}" style="width:14rem" placeholder="Ex.: raio de 150 km"></div>
+        <div class="ui-setting"><label for="mv2{{ r.pk }}"><span class="ui-setting-title">Meta anual</span><span class="ui-setting-hint">Valor em R$ e unidades</span></label>
+          <div style="display:flex;gap:.5rem"><div class="ui-addon"><span class="pre">R$</span><input class="ui-input" id="mv2{{ r.pk }}" name="meta_anual_valor" inputmode="decimal" value="{{ r.meta_anual_valor|default_if_none:''|floatformat:'-2' }}"></div>
+          <div class="ui-addon"><input class="ui-input" name="meta_anual_unidades" inputmode="numeric" value="{{ r.meta_anual_unidades|default_if_none:'' }}" aria-label="Meta anual em unidades"><span>un.</span></div></div></div>
+      </div>
+    </div>
+    <div class="ui-card-footer"><button class="ui-btn">Salvar {{ r.nome }}</button></div>
+  </form>
+  <div class="ui-card-content ui-split" style="padding-top:0">
+    <div class="ui-panel"><div class="ui-group-title">Vendedores desta representada</div>
+      {% for v in l.vinculos %}<div class="ui-setting"><div><span class="ui-setting-title">{{ v.vendedor.nome_completo }}</span><span class="ui-setting-hint">{% if v.territorio %}Território: {{ v.territorio.nome }}{% else %}Sem território definido{% endif %} · desde {{ v.inicio|date:"d/m/Y" }}</span></div>
+        <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="vinculo_fim"><input type="hidden" name="vinculo" value="{{ v.pk }}"><button class="ui-btn" data-variant="outline">Encerrar</button></form></div>
+      {% empty %}<p class="muted" style="padding:.75rem 0">Nenhum vendedor vinculado.</p>{% endfor %}
+      <form method="post" class="ui-setting">{% csrf_token %}<input type="hidden" name="acao" value="vinculo_add"><input type="hidden" name="representada" value="{{ r.pk }}">
+        <select class="ui-select" name="vendedor" aria-label="Vendedor" style="width:11rem">{% for v in vendedores %}<option value="{{ v.pk }}">{{ v.nome_completo }}</option>{% endfor %}</select>
+        <select class="ui-select" name="territorio" aria-label="Território" style="width:10rem"><option value="">Sem território</option>{% for t in territorios %}<option value="{{ t.pk }}">{{ t.nome }}</option>{% endfor %}</select>
+        <button class="ui-btn" data-variant="secondary">Vincular</button></form>
+    </div>
+    <div class="ui-panel"><div class="ui-group-title">Faixas de comissão</div>
+      {% for f in r.faixas_comissao.all %}<div class="ui-setting"><div><span class="ui-setting-title">{{ f.percentual|floatformat:'-2' }}% a partir de {{ f.a_partir_de_brl|brl }}</span><span class="ui-setting-hint">{% if f.produto %}Só para {{ f.produto.nome }}{% else %}Todos os produtos{% endif %}</span></div>
+        <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="faixa_rem"><input type="hidden" name="faixa" value="{{ f.pk }}"><button class="ui-btn" data-variant="outline">Remover</button></form></div>
+      {% empty %}<p class="muted" style="padding:.75rem 0">Sem faixas: vale a comissão padrão de {{ r.comissao_percentual|floatformat:'-2' }}%.</p>{% endfor %}
+      <form method="post" class="ui-setting">{% csrf_token %}<input type="hidden" name="acao" value="faixa_add"><input type="hidden" name="representada" value="{{ r.pk }}">
+        <input class="ui-input" name="a_partir_de_brl" inputmode="decimal" placeholder="A partir de R$" aria-label="Venda a partir de" style="width:9rem">
+        <input class="ui-input" name="percentual" inputmode="decimal" placeholder="%" aria-label="Comissão" style="width:5rem">
+        <select class="ui-select" name="produto" aria-label="Produto" style="width:9rem"><option value="">Todos</option>{% for p in l.produtos %}<option value="{{ p.pk }}">{{ p.nome }}</option>{% endfor %}</select>
+        <button class="ui-btn" data-variant="secondary">Adicionar</button></form>
+    </div>
+  </div>
+</section>
+{% endwith %}{% endfor %}
+
+<section class="ui-card">
+  <div class="ui-card-header"><h2 class="ui-card-title">Cotações de câmbio</h2><div class="ui-card-description">Histórico das taxas. A taxa usada fica gravada em cada venda ganha e em cada proposta emitida.</div></div>
+  <form method="post" class="ui-card-content" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end">{% csrf_token %}<input type="hidden" name="acao" value="taxa">
+    <div class="ui-field"><label class="ui-label" for="cx-m">Moeda</label><select class="ui-select" id="cx-m" name="moeda">{% for v, t in moedas %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></div>
+    <div class="ui-field"><label class="ui-label" for="cx-t">Taxa (R$)</label><input class="ui-input" id="cx-t" name="taxa" inputmode="decimal" placeholder="6,3200" required></div>
+    <div class="ui-field"><label class="ui-label" for="cx-v">Vale desde</label><input class="ui-input" type="date" id="cx-v" name="vigencia" value="{{ hoje_iso }}"></div>
+    <div class="ui-field"><label class="ui-label" for="cx-o">Origem</label><input class="ui-input" id="cx-o" name="origem" placeholder="Ex.: PTAX do dia"></div>
+    <button class="ui-btn">Registrar cotação</button>
+  </form>
+  <div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Moeda</th><th>Taxa</th><th>Desde</th><th>Origem</th><th>Por</th></tr></thead><tbody>
+    {% for c in cotacoes %}<tr><td>{{ c.moeda }}</td><td>R$ {{ c.taxa|floatformat:4 }}</td><td>{{ c.vigencia|date:"d/m/Y" }}</td><td>{{ c.origem|default:"—" }}</td><td>{{ c.criada_por.nome_completo|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="muted">Nenhuma cotação registrada: vale a taxa geral dos parâmetros.</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+{% endblock %}
