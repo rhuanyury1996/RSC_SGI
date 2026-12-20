@@ -160,3 +160,12 @@
 - Tela **Representadas** (só gestor) no menu da Central; tudo também no admin, com histórico.
 
 **Migrações:** `0010` (estrutura) e `0011` (cria uma representada para cada carteira e preenche a moeda das propostas já emitidas). Nenhuma carteira, oportunidade ou histórico é alterado ou apagado. **Reversão:** `migrate comercial 0009` (testada no banco local). Não foi rodado em produção.
+
+## P1 comissão, metas em cascata e painel (branch `central-comercial/p1-comissao`)
+
+- **Comissão:** nasce quando a venda está **ganha e com fechamento confirmado** (pedido de compra, e-mail formal ou contrato). A confirmação pode ser dada no diálogo "Marcar como ganha" ou depois, na gaveta da oportunidade. Percentual: faixa do produto → faixa geral → comissão padrão da representada (vale a maior faixa cujo piso a venda atinge). Reabrir a venda cancela a comissão ainda não paga; a já paga não muda sozinha.
+- **Tela Comissões** (menu "Metas e gestão"): acumulada × paga, por vendedor e por representada, vendas ganhas sem confirmação, marcar como paga (só gestor). O vendedor vê só as dele.
+- **Metas em cascata** na tela Metas: representada → vendedor → território, com barra, % do ano decorrido e projeção do ano (realizado ÷ fração do ano). O vendedor vê só a sua parte.
+- **Painel do gestor:** pipeline por cliente, atividade por oportunidade (as menos trabalhadas) e pós-venda com o que já é registrado.
+- Migração `0012` (campos de confirmação em `Oportunidade` e modelo `Comissao`). Reversão: `migrate comercial 0011`. Não rodada em produção.
+- **Decisão assumida (DUVIDAS):** base da comissão = valor fechado em R$; faixas por valor da venda (não acumulado do ano); só uma comissão por oportunidade.

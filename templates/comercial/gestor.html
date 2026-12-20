@@ -39,6 +39,16 @@
 {% for nome, cols in pxv.linhas %}<tr><td>{{ nome }}</td>{% for vid, n in pxv.vendedores %}<td>{{ cols|get_item:vid|brl }}</td>{% endfor %}</tr>{% empty %}<tr><td class="muted">Sem pipeline.</td></tr>{% endfor %}</tbody></table></div></div>
 <div class="ui-card-content"><b>Maiores em aberto:</b> {% for o in maiores %}{{ o.empresa.nome }} ({{ o.valor_brl_calc|brl }}){% if not forloop.last %} · {% endif %}{% endfor %}</div></section>
 
+<div class="ui-grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Pipeline por cliente</h2><div class="ui-card-description">Em aberto, os maiores clientes</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Cliente</th><th>Negócios</th><th>Valor</th><th>Ponderado</th></tr></thead><tbody>
+{% for c in por_cliente %}<tr><td class="ui-wrap">{{ c.empresa }}</td><td>{{ c.qtd }}</td><td>{{ c.valor|brl }}</td><td>{{ c.ponderado|brl }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">Sem pipeline.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Atividade por oportunidade</h2><div class="ui-card-description">As menos trabalhadas no período (contatos feitos)</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Oportunidade</th><th>Contatos</th><th>Parada há</th></tr></thead><tbody>
+{% for l in por_opp %}<tr data-gaveta="{{ l.opp.pk }}" style="cursor:pointer" tabindex="0"><td class="ui-wrap">{{ l.opp.empresa.nome }} <span class="muted">· {{ l.opp.carteira.nome }}</span></td><td>{{ l.qtd }}</td><td>{{ l.parada_dias|conta:"dia,dias" }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">Sem oportunidades abertas.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Pós-venda</h2><div class="ui-card-description">Só o que já é registrado; satisfação e certificado entram com o pós-entrega</div></div>
+<div class="ui-card-content ui-stack"><div>Vendas ganhas no ano: <b>{{ pos.ganhas }}</b></div><div>Sem confirmação do fechamento: <b>{{ pos.sem_confirmacao }}</b></div><div>Comissão a pagar: <b>{{ pos.comissao_a_pagar|brl }}</b></div></div></section></div>
+
 <section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Ligações por semana</h2><div class="ui-card-description">Últimas 8 semanas contra a meta de cada época (abaixo do dia, a meta)</div></div>
 <div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Vendedor</th>{% for s, m in lig.semanas %}<th>{{ s|date:"d/m" }}<div class="muted">meta {{ m }}</div></th>{% endfor %}</tr></thead><tbody>
 {% for v, nums in lig.linhas %}<tr><td>{{ v.nome_completo }}</td>{% for n, m, cor in nums %}<td><span class="ui-dot {{ cor }}"></span> {{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div></section>

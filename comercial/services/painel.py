@@ -169,3 +169,32 @@ def por_origem(vendedor, ini: date, fim: date, taxa: Decimal) -> list[dict]:
             for r in qs.values("origem").annotate(
                 n=Count("id"), prop=Count("id", filter=Q(propostas__isnull=False), distinct=True),
                 g=Count("id", filter=Q(etapa__tipo=TipoEtapa.GANHA)), v=Sum("valor_brl_calc", filter=Q(etapa__tipo=TipoEtapa.GANHA))).order_by("-n")]
+
+
+def pipeline_por_cliente(vendedor, taxa: Decimal, n: int = 8) -> list[dict]:
+    """Quanto está em aberto em cada cliente (valor e ponderado), os maiores primeiro."""
+    qs = svc.com_valores(_abertas(vendedor), taxa)
+    return [{"empresa": r["empresa__nome"], "qtd": r["q"], "valor": r["v"] or D0, "ponderado": r["p"] or D0}
+            for r in qs.values("empresa_id", "empresa__nome").annotate(q=Count("id", distinct=True), v=Sum("valor_brl_calc"), p=Sum("valor_ponderado_calc")).order_by("-v")[:n]]
+
+
+def atividade_por_oportunidade(vendedor, ini: date, fim: date, n: int = 8) -> list[dict]:
+    """Esforço por oportunidade aberta no período (atividades de contato feitas), com os dias parados."""
+    qs = _abertas(vendedor).select_related("empresa", "carteira")
+    feitas = AtividadeComercial.objects.filter(oportunidade__in=qs, status=StatusAtividade.CONCLUIDA, tipo__in=kpis.CONTATOS,
+                                               data_hora__date__range=(ini, fim))
+    por_opp = dict(feitas.values_list("oportunidade_id").annotate(q=Count("id")))
+    hoje = timezone.localdate()
+    linhas = [{"opp": o, "qtd": por_opp.get(o.pk, 0), "parada_dias": (hoje - timezone.localtime(o.ultimo_contato or o.criada_em).date()).days} for o in qs]
+    return sorted(linhas, key=lambda l: (l["qtd"], -l["parada_dias"]))[:n]  # menos trabalhadas primeiro
+
+
+def pos_venda(vendedor, ano: int) -> dict:
+    """Pós-venda: só o que o sistema registra. Satisfação, certificado e OS dependem dos blocos de pós-entrega."""
+    from ..models import Comissao
+
+    ganhas = Oportunidade.objects.filter(etapa__tipo=TipoEtapa.GANHA, ano_referencia=ano)
+    if vendedor:
+        ganhas = ganhas.filter(responsavel=vendedor)
+    return {"ganhas": ganhas.count(), "sem_confirmacao": ganhas.filter(confirmacao_fechamento="").count(),
+            "comissao_a_pagar": _soma(Comissao.objects.filter(oportunidade__in=ganhas, status="acumulada"), "valor_brl")}

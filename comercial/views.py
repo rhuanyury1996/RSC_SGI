@@ -18,11 +18,11 @@ from funcionarios.models import Funcionario
 from .migracao import GRUPO_VENDEDOR, UF_REGIAO
 from config.ptbr import plural
 from .models import (
-    DesdobramentoMeta, Meta, MetaAtividade, Moeda, TaxaCambio, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, MotivoPerda, Oportunidade, Origem, PRAZO_FOLLOWUP_DIAS, Temperatura, ParametroComercial,
+    DesdobramentoMeta, Meta, MetaAtividade, Moeda, TaxaCambio, Proposta, StatusProposta, TipoProposta, AtividadeComercial, Carteira, EtapaFunil, ConfirmacaoFechamento, MotivoPerda, Oportunidade, Origem, PRAZO_FOLLOWUP_DIAS, Temperatura, ParametroComercial,
     Produto, StatusAtividade, TipoAtividade, TipoEtapa, RESULTADOS_POR_TIPO,
 )
 from .permissoes import central_required, gestor_required, pode_editar
-from .services import kpis, oportunidades as svc, painel, propostas as propostas_svc
+from .services import comissoes as comissoes_svc, kpis, oportunidades as svc, painel, propostas as propostas_svc
 
 SO_LEITURA = "Esta oportunidade é de outro vendedor: só leitura."
 
@@ -137,7 +137,7 @@ def _contexto_dialogos(request):
         "empresas_todas": Empresa.objects.filter(ativa=True).order_by("nome"),
         "tipos_registro": [(v, l) for v, l in TipoAtividade.choices if v in ("ligacao", "email", "whatsapp", "reuniao", "visita", "tarefa")],
         "resultados_por_tipo": {t: [(r.value, r.label) for r in rs] for t, rs in RESULTADOS_POR_TIPO.items()},
-        "motivos": MotivoPerda.choices, "origens": Origem.choices, "temperaturas": Temperatura.choices,
+        "motivos": MotivoPerda.choices, "origens": Origem.choices, "temperaturas": Temperatura.choices, "confirmacoes": ConfirmacaoFechamento.choices,
         "carteiras": Carteira.objects.filter(ativa=True),
         "produtos": Produto.objects.filter(ativo=True).select_related("carteira"),
         "vendedores": Funcionario.objects.filter(vinculos_comerciais__isnull=False, ativo=True).distinct(),
@@ -197,7 +197,7 @@ def gaveta(request, pk):
         "o": o, "editavel": _editavel(request, o), "timeline": timeline,
         "a_fazer": o.atividades.filter(status=StatusAtividade.A_FAZER).order_by("data_prevista"),
         "etapas": EtapaFunil.objects.filter(carteira__isnull=True, ativa=True),
-        "semaforo": svc.semaforo(o), "temperaturas": Temperatura.choices, "prazo_dias": PRAZO_FOLLOWUP_DIAS.get(o.temperatura, 20), "propostas": o.propostas.defer("arquivo"), "orcamentos": list(o.orcamentos_gexcon.all()) + list(o.orcamentos_raven.all()),
+        "semaforo": svc.semaforo(o), "temperaturas": Temperatura.choices, "confirmacoes": ConfirmacaoFechamento.choices, "prazo_dias": PRAZO_FOLLOWUP_DIAS.get(o.temperatura, 20), "propostas": o.propostas.defer("arquivo"), "orcamentos": list(o.orcamentos_gexcon.all()) + list(o.orcamentos_raven.all()),
     })
 
 
@@ -216,7 +216,17 @@ def oportunidade_etapa(request, pk):
         motivo_perda=p.get("motivo_perda", ""), detalhe_perda=p.get("detalhe_perda", ""),
         valor_final=_dec(p.get("valor_final")), proxima_acao=p.get("proxima_acao") or None,
         proxima_acao_data=_data(p.get("proxima_acao_data")),
+        confirmacao=p.get("confirmacao", ""), confirmacao_ref=p.get("confirmacao_ref", ""),
     )
+    return JsonResponse({"ok": True})
+
+
+@acao_json
+def oportunidade_confirmar_fechamento(request, pk):
+    o = get_object_or_404(_base(), pk=pk)
+    if not _editavel(request, o):
+        return _negado()
+    comissoes_svc.confirmar_fechamento(o, request.POST.get("confirmacao", ""), request.POST.get("confirmacao_ref", ""))
     return JsonResponse({"ok": True})
 
 
@@ -416,7 +426,8 @@ def metas(request):
     anos = kpis.anos_com_meta()
     ano = int(request.GET["ano"]) if request.GET.get("ano", "").isdigit() else kpis.ano_padrao(hoje)
     ctx = {"aba": "metas", "hoje": hoje, "anos": anos, "ano": ano, "ver_como": ver_como,
-           "anual": kpis.metas_anuais(ano, alvo, hoje) if ano else None, **_contexto_dialogos(request)}
+           "anual": kpis.metas_anuais(ano, alvo, hoje) if ano else None,
+           "cascata": kpis.cascata(ano, _vendedores_comerciais(), hoje, alvo) if ano else None, **_contexto_dialogos(request)}
     if alvo:
         ctx.update(semana=kpis.placar_semana(alvo, hoje), mes=kpis.placar_mes(alvo, hoje))
     else:
@@ -657,5 +668,7 @@ def gestor(request):
         "pxv": painel.produto_x_vendedor(taxa, pond), "maiores": painel.maiores_abertos(vendedor, taxa), "lig": lig,
         "funil": painel.funil(vendedor, de, ate), "gp": painel.ganhos_e_perdas(vendedor, de, ate, taxa),
         "origens": painel.por_origem(vendedor, de, ate, taxa),
+        "por_cliente": painel.pipeline_por_cliente(vendedor, taxa), "por_opp": painel.atividade_por_oportunidade(vendedor, de, ate),
+        "pos": painel.pos_venda(vendedor, ate.year),
         "qs_base": sem("todas"), "qs_sem_metrica": sem("metrica"), "qs_sem_uf": sem("uf"), "qs_sem_pond": sem("pond"),
         **_contexto_dialogos(request)})

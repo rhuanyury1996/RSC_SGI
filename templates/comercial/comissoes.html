@@ -1,0 +1,33 @@
+{% extends "comercial/base_central.html" %}
+{% load comercial_fmt %}
+{% block central_titulo %}Comissões{% endblock %}
+{% block central_conteudo %}
+<p class="muted">A comissão nasce quando a venda está ganha <strong>e</strong> o fechamento confirmado (pedido de compra, e-mail formal ou contrato).{% if not gestor %} Você vê só as suas.{% endif %}</p>
+{% if messages %}{% for m in messages %}<p class="ui-alert">{{ m }}</p>{% endfor %}{% endif %}
+
+<div class="ui-grid">
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Acumulada (a pagar)</div><div class="ui-stat">{{ acumulada|brl }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Já paga</div><div class="ui-stat">{{ paga|brl }}</div></div></div>
+  <div class="ui-card"><div class="ui-card-header"><div class="ui-card-description">Vendas ganhas sem confirmação</div><div class="ui-stat">{{ sem_confirmacao|length }}</div><div class="muted">comissão ainda não vale</div></div></div>
+  <div class="ui-card"><div class="ui-card-header ui-header-row"><div><div class="ui-card-description">Ano</div></div>
+    <form method="get"><select class="ui-select" name="ano" data-auto aria-label="Ano">{% for a in anos %}<option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></form></div></div>
+</div>
+
+{% if gestor %}<div class="ui-split">
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Por vendedor</h2></div><div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Vendedor</th><th>A pagar</th><th>Paga</th><th>Vendas</th></tr></thead><tbody>
+  {% for v, t in por_vendedor %}<tr><td>{{ v.nome_completo }}</td><td>{{ t.acumulada|brl }}</td><td>{{ t.paga|brl }}</td><td>{{ t.n }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">Sem comissões em {{ ano }}.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Por representada</h2></div><div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Representada</th><th>A pagar</th><th>Paga</th><th>Vendas</th></tr></thead><tbody>
+  {% for r, t in por_representada %}<tr><td>{{ r.nome }}</td><td>{{ t.acumulada|brl }}</td><td>{{ t.paga|brl }}</td><td>{{ t.n }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">Sem comissões em {{ ano }}.</td></tr>{% endfor %}</tbody></table></div></div></section>
+</div>{% endif %}
+
+{% if sem_confirmacao %}<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Ganhas aguardando confirmação do fechamento</h2><div class="ui-card-description">Abra a oportunidade e confirme com o pedido de compra, e-mail formal ou contrato.</div></div>
+<div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><tbody>
+  {% for o in sem_confirmacao %}<tr data-gaveta="{{ o.pk }}" style="cursor:pointer" tabindex="0"><td>{{ o.empresa.nome }}</td><td>{{ o.carteira.nome }}</td><td>{% include "comercial/_valor.html" %}</td><td>{{ o.responsavel.nome_completo }}</td></tr>{% endfor %}</tbody></table></div></div></section>{% endif %}
+
+<section class="ui-card"><div class="ui-card-header"><h2 class="ui-card-title">Comissões de {{ ano }}</h2></div><div class="ui-card-content flush"><div class="ui-table-container"><table class="ui-table"><thead><tr><th>Venda</th><th>Representada</th>{% if gestor %}<th>Vendedor</th>{% endif %}<th>Base</th><th>%</th><th>Comissão</th><th>Status</th>{% if gestor %}<th></th>{% endif %}</tr></thead><tbody>
+  {% for c in lista %}<tr><td>{{ c.oportunidade.empresa.nome }}</td><td>{{ c.representada.nome }}</td>{% if gestor %}<td>{{ c.vendedor.nome_completo }}</td>{% endif %}
+    <td>{{ c.base_brl|brl }}</td><td>{{ c.percentual|floatformat:'-2' }}%</td><td><strong>{{ c.valor_brl|brl }}</strong></td>
+    <td>{% if c.status == "paga" %}<span class="ui-etapa ganha">Paga em {{ c.paga_em|date:"d/m/Y" }}</span>{% else %}<span class="ui-etapa aberta">A pagar</span>{% endif %}</td>
+    {% if gestor %}<td>{% if c.status != "paga" %}<form method="post" style="display:flex;gap:.375rem">{% csrf_token %}<input type="hidden" name="comissao" value="{{ c.pk }}"><input type="date" class="ui-input" name="paga_em" value="{{ hoje_iso }}" aria-label="Data do pagamento" style="width:9.5rem"><button class="ui-btn" data-variant="outline">Marcar paga</button></form>{% endif %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="8" class="muted ui-wrap">Nenhuma comissão em {{ ano }}.</td></tr>{% endfor %}</tbody></table></div></div></section>
+{% endblock %}

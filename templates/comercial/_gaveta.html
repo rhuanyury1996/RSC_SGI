@@ -21,6 +21,17 @@
   <div class="ui-field"><label class="ui-label">Etapa</label>
     <select class="ui-select" style="width:100%" data-mover data-url="{% url 'central_oportunidade_etapa' o.pk %}" data-aberta="{{ o.aberta|yesno:'1,0' }}" {% if not editavel %}disabled{% endif %}>
       {% for e in etapas %}<option value="{{ e.pk }}" data-tipo="{{ e.tipo }}" {% if e.pk == o.etapa_id %}selected{% endif %}>{{ e.get_fase_display }} · {{ e.nome }}</option>{% endfor %}</select></div>
+  {% if o.ganha %}
+  <div class="ui-field"><label class="ui-label">Fechamento</label>
+    {% if o.confirmacao_fechamento %}<p><span class="ui-badge">{{ o.get_confirmacao_fechamento_display }}</span> {{ o.confirmacao_referencia }}
+      {% if o.comissao %}<span class="muted">· comissão de {{ o.comissao.percentual|floatformat:'-2' }}%: {{ o.comissao.valor_brl|brl }} ({{ o.comissao.get_status_display }})</span>{% endif %}</p>
+    {% else %}<p class="ui-alerta-followup" role="status">Sem confirmação do fechamento: a comissão ainda não vale.</p>
+    {% if editavel %}<form method="post" action="{% url 'central_oportunidade_confirmar' o.pk %}" data-ajax class="ui-row">
+      <div class="ui-field"><select class="ui-select" name="confirmacao" aria-label="Confirmado por">{% for v, l in confirmacoes %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="ui-field"><input class="ui-input" name="confirmacao_ref" placeholder="Nº do pedido ou contrato" maxlength="120"></div>
+      <div class="ui-field"><button class="ui-btn" data-variant="secondary">Confirmar fechamento</button></div>
+      <p class="ui-form-error" role="alert" hidden style="flex-basis:100%"></p></form>{% endif %}{% endif %}</div>
+  {% endif %}
   {% if o.aberta %}
   <form method="post" action="{% url 'central_oportunidade_temperatura' o.pk %}" data-ajax class="ui-row">
     <div class="ui-field" style="flex:2"><label class="ui-label">Temperatura <span class="muted">(prazo de contato: {{ prazo_dias }} dias)</span></label>

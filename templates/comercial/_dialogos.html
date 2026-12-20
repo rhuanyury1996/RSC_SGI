@@ -61,6 +61,9 @@
   <h2 class="ui-card-title">Marcar como ganha</h2><input type="hidden" name="etapa"><input type="hidden" name="status">
   <div class="ui-field"><label class="ui-label">Valor final fechado, já com desconto (obrigatório)</label><input class="ui-input" name="valor_final" inputmode="decimal" placeholder="0,00"></div>
   <p class="muted">É este valor que conta nas metas e nas vendas do ano.</p>
+  <div class="ui-row"><div class="ui-field"><label class="ui-label">Fechamento confirmado por</label><select class="ui-select" name="confirmacao"><option value="">Ainda sem confirmação</option>{% for v, l in confirmacoes %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="ui-field"><label class="ui-label">Nº do pedido ou contrato</label><input class="ui-input" name="confirmacao_ref" maxlength="120"></div></div>
+  <p class="muted">A comissão só passa a valer com a confirmação (pedido de compra, e-mail formal ou contrato). Dá para confirmar depois, na oportunidade.</p>
   <p class="ui-form-error" role="alert" hidden></p>
   <div class="ui-dialog-footer"><button type="button" class="ui-btn" data-variant="outline" data-fechar>Cancelar</button><button class="ui-btn">Marcar como ganha</button></div></form></dialog>
 

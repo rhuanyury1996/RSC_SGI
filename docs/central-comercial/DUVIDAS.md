@@ -50,3 +50,6 @@ Todas as dúvidas D-01 a D-22 ficaram com o padrão, exceto:
 - **Follow-up:** contato concluído em oportunidade que está hoje numa etapa de negociação (usa a etapa atual, não a da data do contato).
 - **Divisão inicial das metas:** igual entre vendedores existentes na migração; o gestor ajusta em Gestão de metas.
 - **Meta mensal do painel:** usei a meta anual ÷ 12, sem sazonalidade.
+
+- **Comissão (P1):** a regra é por faixa de valor de cada venda, sobre o valor fechado em R$. Se a RSC paga por faixa do acumulado do ano ou sobre o valor líquido de impostos, é só dizer; hoje é configurável apenas por representada e produto. Quem recebe: o responsável pela oportunidade.
+- **Confirmação do fechamento:** sem pedido de compra, e-mail ou contrato a venda conta nas metas, mas não gera comissão.

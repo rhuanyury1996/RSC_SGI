@@ -10,9 +10,11 @@ from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, Q,
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from . import comissoes
 from .cambio import taxa_para
 from ..models import (
     PRAZO_FOLLOWUP_DIAS,
+    ConfirmacaoFechamento,
     TIPOS_CONTATO,
     AtividadeComercial,
     Moeda,
@@ -159,6 +161,8 @@ def mover_etapa(
     valor_final: Decimal | None = None,
     proxima_acao: str | None = None,
     proxima_acao_data: date | None = None,
+    confirmacao: str = "",
+    confirmacao_ref: str = "",
 ) -> Oportunidade:
     """Muda a etapa validando as regras e registra a atividade "mudança de etapa"."""
     if opp.etapa_id == etapa.pk:
@@ -183,6 +187,8 @@ def mover_etapa(
         opp.ganha_em = agora
         opp.perdida_em = None
         opp.motivo_perda = ""
+        if confirmacao in ConfirmacaoFechamento.values:
+            opp.confirmacao_fechamento, opp.confirmacao_referencia, opp.confirmada_em = confirmacao, confirmacao_ref.strip()[:120], agora
         if opp.valor_final is not None:
             taxa = taxa_para(opp.moeda, None, opp.carteira)  # fixa da representada → cotação → taxa geral
             opp.taxa_euro_no_fechamento = taxa if opp.moeda == Moeda.EUR else None
@@ -202,9 +208,11 @@ def mover_etapa(
         opp.valor_final = None
         opp.valor_brl_no_fechamento = None
         opp.taxa_euro_no_fechamento = None
+        opp.confirmacao_fechamento, opp.confirmacao_referencia, opp.confirmada_em = "", "", None
 
     opp.full_clean()
     opp.save()
+    comissoes.apurar(opp)
     AtividadeComercial.objects.create(
         tipo=TipoAtividade.MUDANCA_ETAPA,
         titulo=f"Etapa: {anterior} → {etapa}",

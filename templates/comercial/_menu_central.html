@@ -32,6 +32,8 @@
 <details class="nav-group" open>
   <summary class="nav-group-summary"><span class="nav-group-label">Metas e gestão</span><span class="nav-funil-caret" aria-hidden="true"></span></summary>
   <div class="nav-group-body">
+    <a class="nav-link {% if central_url == 'central_comissoes' %}active{% endif %}" href="{% url 'central_comissoes' %}" title="Comissões">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c.4-1 1.4-1.5 2.5-1.5 1.4 0 2.5.8 2.5 2s-1 1.6-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2c1.1 0 2.1-.5 2.5-1.5M12 6v2M12 16v2"/></svg><span class="nav-text">Comissões</span></a>
     <a class="nav-link {% if central_url == 'central_metas' %}active{% endif %}" href="{% url 'central_metas' %}" title="Metas">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span class="nav-text">Metas</span></a>
     {% if central_gestor %}<a class="nav-link {% if central_url == 'central_representadas' %}active{% endif %}" href="{% url 'central_representadas' %}" title="Representadas">

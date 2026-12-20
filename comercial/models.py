@@ -65,6 +65,13 @@ class Temperatura(models.TextChoices):
 PRAZO_FOLLOWUP_DIAS = {"muito_quente": 3, "quente": 7, "morno": 20, "frio": 35, "muito_frio": 60}
 
 
+class ConfirmacaoFechamento(models.TextChoices):
+    """Regra da RSC: só fecha de verdade com pedido de compra, e-mail formal ou contrato; só então a comissão vale."""
+    PEDIDO_COMPRA = "pedido_compra", "Pedido de compra"
+    EMAIL_FORMAL = "email_formal", "E-mail formal de aceite"
+    CONTRATO = "contrato", "Contrato assinado"
+
+
 class Origem(models.TextChoices):
     LIGACAO = "ligacao", "Ligação"
     EMAIL = "email", "E-mail"
@@ -541,6 +548,9 @@ class Oportunidade(models.Model):
     etapa_desde = models.DateTimeField("Nesta etapa desde", default=timezone.now)
     ultimo_contato = models.DateTimeField("Último contato", null=True, blank=True, db_index=True)
     temperatura = models.CharField("Temperatura", max_length=12, choices=Temperatura.choices, default=Temperatura.MORNO)
+    confirmacao_fechamento = models.CharField("Confirmação do fechamento", max_length=14, choices=ConfirmacaoFechamento.choices, blank=True)
+    confirmacao_referencia = models.CharField("Nº do pedido, contrato ou data do e-mail", max_length=120, blank=True)
+    confirmada_em = models.DateTimeField("Fechamento confirmado em", null=True, blank=True)
 
     criada_por = models.ForeignKey(
         Funcionario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
@@ -837,3 +847,32 @@ class Proposta(models.Model):
 
     def __str__(self):
         return self.titulo
+
+
+class StatusComissao(models.TextChoices):
+    ACUMULADA = "acumulada", "Acumulada (a pagar)"
+    PAGA = "paga", "Paga"
+
+
+class Comissao(models.Model):
+    """Nasce quando a venda está ganha E o fechamento confirmado. Paga ou acumulada, por vendedor e representada."""
+
+    oportunidade = models.OneToOneField(Oportunidade, on_delete=models.PROTECT, related_name="comissao")
+    vendedor = models.ForeignKey(Funcionario, on_delete=models.PROTECT, related_name="comissoes")
+    representada = models.ForeignKey(Representada, on_delete=models.PROTECT, related_name="comissoes")
+    base_brl = models.DecimalField("Base (valor fechado em R$)", max_digits=14, decimal_places=2)
+    percentual = models.DecimalField("Comissão (%)", max_digits=5, decimal_places=2)
+    valor_brl = models.DecimalField("Comissão (R$)", max_digits=14, decimal_places=2)
+    status = models.CharField("Status", max_length=10, choices=StatusComissao.choices, default=StatusComissao.ACUMULADA)
+    apurada_em = models.DateTimeField(default=timezone.now)
+    paga_em = models.DateField("Paga em", null=True, blank=True)
+    paga_por = models.ForeignKey(Funcionario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Comissão"
+        verbose_name_plural = "Comissões"
+        ordering = ["-apurada_em"]
+
+    def __str__(self) -> str:
+        return f"{self.vendedor} · {self.oportunidade} · R$ {self.valor_brl}"

@@ -17,6 +17,23 @@
 </section>
 {% endif %}
 
+{% if cascata and cascata.representadas %}
+<section class="ui-card"><div class="ui-card-header ui-header-row"><div><h2 class="ui-card-title">Metas em cascata {{ ano }}</h2>
+  <div class="ui-card-description">{{ cascata.periodo_pct|floatformat:0 }}% do ano decorrido · {% if ver_como or not eh_gestor %}sua parte em cada representada{% else %}representada → vendedor → território{% endif %}</div></div>
+  <div style="text-align:right"><div class="ui-stat">{{ cascata.total.real|brl }}</div><div class="muted">de {{ cascata.total.meta|brl }}{% if cascata.total.proj_pct is not None %} · projeção do ano: {{ cascata.total.proj|brl }} ({{ cascata.total.proj_pct|floatformat:0 }}%){% endif %}</div></div></div>
+<div class="ui-card-content ui-stack">
+  {% for r in cascata.representadas %}<div class="ui-panel" style="padding-bottom:1rem">
+    <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><strong><span class="ui-dot {{ r.cor }}"></span> {{ r.nome }}</strong><span class="muted">{{ r.real|brl }} de {{ r.meta|brl }} · {{ r.pct|floatformat:0 }}%</span></div>
+    <div class="ui-bar {{ r.cor }}"><i style="width:{% if r.pct is not None %}{% if r.pct > 100 %}100{% else %}{{ r.pct|floatformat:0 }}{% endif %}{% else %}0{% endif %}%"></i><b style="left:{{ cascata.periodo_pct|floatformat:0 }}%" title="Ritmo esperado"></b></div>
+    <div class="ui-meter-hint {{ r.cor }}">{% if r.proj_pct is not None %}Projeção do ano: {{ r.proj|brl }} ({{ r.proj_pct|floatformat:0 }}% da meta){% else %}Sem projeção ainda{% endif %}</div>
+    {% for v in r.vendedores %}<div style="margin-top:.75rem;padding-left:1rem;border-left:2px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><span><span class="ui-dot {{ v.cor }}"></span> {{ v.nome }}</span><span class="muted">{{ v.real|brl }} de {{ v.meta|brl }}{% if v.pct is not None %} · {{ v.pct|floatformat:0 }}%{% endif %}</span></div>
+      <div class="ui-bar {{ v.cor }}"><i style="width:{% if v.pct is not None %}{% if v.pct > 100 %}100{% else %}{{ v.pct|floatformat:0 }}{% endif %}{% else %}0{% endif %}%"></i><b style="left:{{ cascata.periodo_pct|floatformat:0 }}%"></b></div></div>{% endfor %}
+  </div>{% endfor %}
+  {% if cascata.territorios %}<div class="ui-panel"><div class="ui-group-title">Territórios</div>
+    {% for t in cascata.territorios %}<div class="ui-setting"><div><span class="ui-setting-title"><span class="ui-dot {{ t.cor }}"></span> {{ t.nome }}</span><span class="ui-setting-hint">{{ t.real|brl }} de {{ t.meta|brl }}{% if t.proj_pct is not None %} · projeção {{ t.proj_pct|floatformat:0 }}%{% endif %}</span></div><strong>{{ t.pct|floatformat:0 }}%</strong></div>{% endfor %}</div>{% endif %}
+</div></section>{% endif %}
+
 <section class="ui-card"><div class="ui-card-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
   <div><h2 class="ui-card-title">Metas anuais {{ ano }} · valor de venda (valor final)</h2>
   {% if anual %}<div class="ui-card-description">Total {% if ver_como or not eh_gestor %}da sua parte{% else %}da equipe{% endif %}: {{ anual.total_meta|brl }} (€ a {{ anual.taxa|floatformat:2 }}) · realizado {{ anual.total_real|brl }}{% if anual.pct is not None %} ({{ anual.pct|floatformat:1 }}%){% endif %}</div>{% endif %}</div>

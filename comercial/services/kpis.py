@@ -201,3 +201,45 @@ def metas_anuais(ano: int, vendedor=None, hoje: date | None = None, taxa: Decima
 def grade_equipe(vendedores, hoje: date | None = None) -> list[dict]:
     hoje = hoje or timezone.localdate()
     return [{"vendedor": v, "semana": placar_semana(v, hoje), "mes": placar_mes(v, hoje)} for v in vendedores]
+
+
+# ------------------------------------------------------------------ metas em cascata (representada → vendedor → território)
+def _no(nome, meta, real, esperado: Decimal) -> dict:
+    """Um nível da cascata: meta, realizado, % da meta e projeção linear do ano (realizado ÷ fração do ano decorrida)."""
+    proj = real / esperado if esperado else None
+    return {"nome": nome, "meta": meta, "real": real, "pct": _pct(real, meta), "cor": cor(real, meta, esperado),
+            "proj": proj, "proj_pct": _pct(proj, meta) if proj is not None else None}
+
+
+def cascata(ano: int, vendedores, hoje: date | None = None, vendedor=None, taxa: Decimal | None = None) -> dict:
+    """Com `vendedor`, só a parte dele; sem, o gestor vê cada representada com a divisão por vendedor e os territórios."""
+    hoje = hoje or timezone.localdate()
+    esperado = ritmo("ano", hoje, ano)
+    taxa = taxa or ParametroComercial.atual().taxa_euro
+
+    def por_carteira(v):
+        soma = {}
+        for l in metas_anuais(ano, v, hoje, taxa)["linhas"]:
+            m = soma.setdefault(l["meta"].carteira, [Decimal(0), Decimal(0)])
+            m[0] += l["meta_brl"]
+            m[1] += l["real_brl"]
+        return soma
+
+    geral = por_carteira(vendedor)
+    filhos = {} if vendedor else {v: por_carteira(v) for v in vendedores}
+    representadas = []
+    for carteira, (meta, real) in sorted(geral.items(), key=lambda kv: (kv[0].ordem, kv[0].nome)):
+        no = _no(carteira.nome, meta, real, esperado)
+        no["carteira"] = carteira
+        no["vendedores"] = [_no(v.nome_completo, *map(Decimal, filhos[v].get(carteira, (0, 0))), esperado) for v in filhos if carteira in filhos[v]]
+        representadas.append(no)
+    territorios = []
+    if not vendedor:
+        from ..models import Territorio
+
+        for t in Territorio.objects.filter(ativo=True, meta_anual_valor__isnull=False):
+            ganhas = Oportunidade.objects.filter(ano_referencia=ano, etapa__tipo=TipoEtapa.GANHA, empresa__estado__in=t.ufs)
+            real = ganhas.aggregate(s=Coalesce(Sum("valor_brl_no_fechamento"), Decimal(0), output_field=DecimalField()))["s"]
+            territorios.append(_no(t.nome, t.meta_anual_valor, real, esperado))
+    return {"ano": ano, "periodo_pct": esperado * 100, "representadas": representadas, "territorios": territorios,
+            "total": _no("Total", sum((r["meta"] for r in representadas), Decimal(0)), sum((r["real"] for r in representadas), Decimal(0)), esperado)}
